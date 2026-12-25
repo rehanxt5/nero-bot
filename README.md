@@ -4,6 +4,10 @@ Nero is a small round desktop robot: a ⌀80 mm 3D-printed yellow shell, two 0.9
 
 Built by **Rehan** and **Shelly** at **Alphecca Studios**.
 
+## Demo
+
+[demo/nero-demo.mp4](demo/nero-demo.mp4)
+
 ## How it works
 
 ```
