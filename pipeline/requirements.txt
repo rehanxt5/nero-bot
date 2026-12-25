@@ -1,0 +1,8 @@
+google-genai>=1.0
+sounddevice>=0.5
+numpy>=2.0
+python-dotenv>=1.0
+# Echo cancellation (native Speex AEC, macOS arm64 wheel):
+pyaec>=1.0
+# Optional second choice; pipeline falls back to gate mode if missing:
+# webrtc-audio-processing>=1.3

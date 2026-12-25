@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nero bench wiring — Glyph C3 + 2×OLED + MAX98357A I2S</title>
+<style>
+  :root { --ink:#1e2a32; --soft:#5b7280; --red:#d63c2f; --blk:#333; --blue:#2f6fd0; --yel:#c9a10a; --pur:#7a3fc9; --org:#e07b12; --grn:#1e8a4c; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 30px 60px; font:14px/1.5 -apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#f6f9fb; }
+  h1 { font-size:21px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:34px 0 8px; border-top:2px solid #dce8ef; padding-top:18px; }
+  .sub { color:var(--soft); margin:0 0 18px; }
+  .card { background:#fff; border:1px solid #e2ecf2; border-radius:12px; padding:14px 16px; margin-top:14px; }
+  .alert { background:#fff4f2; border:1px solid #f3c8c2; border-left:4px solid var(--red); border-radius:10px; padding:12px 16px; margin-top:14px; }
+  .okbox { background:#f0f9f4; border:1px solid #bfe3cd; border-left:4px solid var(--grn); border-radius:10px; padding:12px 16px; margin-top:14px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
+  td, th { border:1px solid #e2ecf2; padding:6px 10px; text-align:left; }
+  th { background:#eef5f9; }
+  code { background:#eef3f6; border-radius:4px; padding:1px 5px; font-size:12.5px; }
+  ol { margin:8px 0 0; padding-left:22px; } ol li { margin:7px 0; }
+</style>
+</head>
+<body>
+<h1>Nero bench wiring — test everything before the shell exists</h1>
+<p class="sub">Glyph ESP32-C3 · 2× 0.96" SSD1306 (one per eye, vertical!) · MAX98357A I2S amp · ⌀35.5 4Ω 3W speaker. Pin names below are the silkscreen labels printed on your actual boards.</p>
+
+<div class="alert">
+<b>⚠️ One part must change: your "SmartElex Speaker" board cannot be driven by the Glyph.</b><br>
+I checked its datasheet: it is an <b>analog-input</b> amp (docs literally say "connect the signal to a digital pin, play with <code>tone()</code>"). The ESP32-C3 has <b>no built-in DAC</b> — it can only output voice audio as <b>I2S digital</b>. Plugging the amp's SIG pin to a GPIO would give robotic buzzer noise, not Nero's voice.<br>
+<b>→ Order the SmartElex MAX98357A I2S Audio Breakout</b> (same brand, ~₹150–200 on robu.in, ships fast). It takes I2S straight from the Glyph and drives your 4Ω speaker at 3W. The analog Speaker module stays for another project.<br>
+Everything below is wired so the displays + USB link can be <b>tested today</b>; the amp slot is ready the day the board arrives.
+</div>
+
+<div class="okbox">
+<b>✅ Your two-vertical-OLED idea works — and it's a genuinely better face.</b><br>
+Rotate each display 90°: each eye gets its own <b>64 wide × 128 tall</b> canvas (10.9mm wide × up to 21.7mm tall of glow — much bigger than today's 9×10.6mm windows). Two same-address OLEDs normally clash on one I2C bus (both are 0x3C), so the left eye rides the Glyph's <b>hardware I2C</b> and the right eye rides a <b>software I2C bit-banged on two free pins</b> — zero soldering, both boards stay stock. Firmware update + CAD v2.4 window re-cut come after bench proof (both trivial, the eye math is portable).
+</div>
+
+<h2>1 · The wiring map</h2>
+<div class="card"><div id="diagram"></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px 20px;color:var(--soft);font-size:13px;margin-top:8px">
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #d63c2f;vertical-align:middle;margin-right:4px"></span>3.3 V</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #333;vertical-align:middle;margin-right:4px"></span>GND</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #b3121a;vertical-align:middle;margin-right:4px"></span>5 V (from USB)</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #2f6fd0;vertical-align:middle;margin-right:4px"></span>SDA data</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #c9a10a;vertical-align:middle;margin-right:4px"></span>SCL clock</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #7a3fc9;vertical-align:middle;margin-right:4px"></span>I2S data (DIN)</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #e07b12;vertical-align:middle;margin-right:4px"></span>I2S bit-clock (BCLK)</span>
+  <span><span style="display:inline-block;width:22px;height:0;border-top:4px solid #1e8a4c;vertical-align:middle;margin-right:4px"></span>I2S word-select (LRC)</span>
+</div></div>
+
+<h2>2 · Wire-by-wire table (check off as you go)</h2>
+<div class="card">
+<table>
+<tr><th>#</th><th>From (board · pin)</th><th>To (board · pin)</th><th>Colour</th><th>Note</th></tr>
+<tr><td>1</td><td>Glyph · <code>3V3</code></td><td>OLED-LEFT · <code>VCC</code></td><td style="color:#d63c2f">red</td><td><b>3V3 only — never 5V</b> (I2C pull-ups ride on VCC)</td></tr>
+<tr><td>2</td><td>Glyph · <code>GND</code></td><td>OLED-LEFT · <code>GND</code></td><td style="color:#333">black</td><td></td></tr>
+<tr><td>3</td><td>Glyph · <code>SDA</code> (IO4)</td><td>OLED-LEFT · <code>SDA</code></td><td style="color:#2f6fd0">blue</td><td>hardware I2C bus</td></tr>
+<tr><td>4</td><td>Glyph · <code>SCL</code> (IO5)</td><td>OLED-LEFT · <code>SCK</code></td><td style="color:#c9a10a">yellow</td><td>hardware I2C bus</td></tr>
+<tr><td>5</td><td>Glyph · <code>3V3</code> (2nd 3V3 pin)</td><td>OLED-RIGHT · <code>VCC</code></td><td style="color:#d63c2f">red</td><td>two displays on 3V3 is fine (≈30 mA total)</td></tr>
+<tr><td>6</td><td>Glyph · <code>GND</code></td><td>OLED-RIGHT · <code>GND</code></td><td style="color:#333">black</td><td>share the same GND row</td></tr>
+<tr><td>7</td><td>Glyph · <code>MO</code> (IO6)</td><td>OLED-RIGHT · <code>SDA</code></td><td style="color:#2f6fd0">blue</td><td>software I2C data — right eye's own bus</td></tr>
+<tr><td>8</td><td>Glyph · <code>MI</code> (IO7)</td><td>OLED-RIGHT · <code>SCK</code></td><td style="color:#c9a10a">yellow</td><td>software I2C clock</td></tr>
+<tr><td>9</td><td>Glyph · <code>5V</code></td><td>MAX98357 · <code>VIN</code></td><td style="color:#b3121a">red</td><td>loudest & cleanest from USB 5V</td></tr>
+<tr><td>10</td><td>Glyph · <code>GND</code></td><td>MAX98357 · <code>GND</code></td><td style="color:#333">black</td><td>common ground — mandatory</td></tr>
+<tr><td>11</td><td>Glyph · <code>D0</code> (IO0)</td><td>MAX98357 · <code>DIN</code></td><td style="color:#7a3fc9">purple</td><td>I2S audio data</td></tr>
+<tr><td>12</td><td>Glyph · <code>D1</code> (IO1)</td><td>MAX98357 · <code>BCLK</code></td><td style="color:#e07b12">orange</td><td>I2S bit clock</td></tr>
+<tr><td>13</td><td>Glyph · <code>SCK</code> (IO10)</td><td>MAX98357 · <code>LRC</code></td><td style="color:#1e8a4c">green</td><td>I2S word select (left/right clock)</td></tr>
+<tr><td>14</td><td>MAX98357 · <code>GAIN</code></td><td>— leave open —</td><td>—</td><td>floating = 9 dB, ideal for voice</td></tr>
+<tr><td>15</td><td>MAX98357 · <code>SD</code></td><td>— leave open —</td><td>—</td><td>floating = amp always enabled</td></tr>
+<tr><td>16</td><td>MAX98357 · <code>+</code></td><td>Speaker · <code>+ (red wire)</code></td><td style="color:#d63c2f">red</td><td>your ⌀35.5 4Ω 3W speaker</td></tr>
+<tr><td>17</td><td>MAX98357 · <code>−</code></td><td>Speaker · <code>− (black wire)</code></td><td style="color:#333">black</td><td>polarity matters for bass phase</td></tr>
+<tr><td>18</td><td>Glyph · <code>BAT+/BAT−</code> pads</td><td>— nothing during bench —</td><td>—</td><td>USB-C powers everything; no LiPo yet</td></tr>
+</table>
+<p style="color:var(--soft);font-size:13px;margin-top:10px">
+GPIO truth table (from PCB Cupid's official pinout): <code>SDA=IO4</code> · <code>SCL=IO5</code> · <code>MO=IO6</code> · <code>MI=IO7</code> · <code>D0=IO0</code> · <code>D1=IO1</code> · <code>SCK=IO10</code>.
+Deliberately avoided: IO2, IO8, IO9 (boot-strapping pins) and IO18/19 (USB data). Keep every wire under ~15 cm.
+</p></div>
+
+<h2>3 · Power & burn-safety budget (the "nothing gets hot" math)</h2>
+<div class="card">
+<table>
+<tr><th>Rail</th><th>Load</th><th>Peak draw</th><th>Limit</th><th>Verdict</th></tr>
+<tr><td>3V3 (regulator, 600 mA cap)</td><td>Glyph Wi-Fi peaks ~330 mA + 2 OLEDs ~30 mA</td><td>~360 mA</td><td>600 mA</td><td style="color:#1e8a4c"><b>OK, 40% headroom</b> — future glow LEDs must go on 5 V, not here</td></tr>
+<tr><td>5V (USB)</td><td>MAX98357 into 4Ω: 3.2 W max ≈ 0.8 A peaks; voice at sane volume 150–300 mA</td><td>~0.8 A worst case</td><td>laptop USB-C gives ≥1.5 A</td><td style="color:#1e8a4c"><b>OK</b> — don't power from a &lt;1A phone charger</td></tr>
+<tr><td>Speaker</td><td>4Ω 3W rated; amp maxes at 3.2 W</td><td>matched</td><td>—</td><td style="color:#1e8a4c"><b>matched</b> — amp can't overdrive it</td></tr>
+</table>
+<b>Burn-prevention rules:</b>
+<ol>
+<li>OLED <code>VCC → 3V3</code>. If you ever feed it 5 V, its pull-ups drag 5 V onto the Glyph's IO4/IO5 — that's the classic way these die.</li>
+<li>Amp <code>VIN → 5V</code>, never 3V3 (it would brown-out on bass hits). Its logic pins are 3.3 V-tolerant — that's fine.</li>
+<li>One <code>GND</code> chain: every module's GND returns to the Glyph. No common ground = half-broken weirdness.</li>
+<li>Glyph's GPIO0–GPIO3 each appear on <b>both</b> board edges (mirrored, electrically joined) — wire exactly one pin of each pair (we do: D0, D1 only).</li>
+<li>First amp test at low volume with a finger on the amp chip: warm = fine, too hot to hold = unplug instantly (that means GAIN mis-set or a short).</li>
+<li>No LiPo on the bench. USB-C only until the bot is assembled.</li>
+</ol>
+</div>
+
+<h2>4 · Bench test order (30 minutes, each step proves the last)</h2>
+<div class="card"><ol>
+<li><b>Board alive:</b> USB-C → laptop, flash any blink sketch. Confirms the Glyph, the cable, and the COM port.</li>
+<li><b>Left eye:</b> wire table #1–4 only. Run an I2C scanner — expect exactly one device at <code>0x3C</code>. Then draw a test eye (U8g2 hardware-I2C constructor).</li>
+<li><b>Right eye:</b> add #5–8. Same drawing with U8g2's <b>software</b>-I2C constructor on IO6/IO7. Both eyes blink together → the vertical two-eye face is proven.</li>
+<li><b>Voice:</b> when the MAX98357A arrives, add #9–17. Play a 440 Hz tone through I2S at low volume — hear it from the 4Ω speaker, touch-test the chip.</li>
+<li><b>Nero:</b> run the laptop pipeline (<code>live</code>) — speak, hear Nero reply through the speaker, watch two big eyes emote on real hardware.</li>
+</ol></div>
+
+<h2>5 · What changes later because of the vertical-eye design</h2>
+<div class="card"><ol>
+<li><b>Firmware</b> (small): U8g2 runs two constructors — hardware I2C (left) + software I2C (right); each eye renders on its own rotated 64×128 canvas, eye centre at pixel (32, 64). The portable eye math in <code>eyes.h</code> survives — only the canvas constants change. Frame rate lands ~16–20 fps, perfect for blinks/saccades.</li>
+<li><b>CAD v2.4</b> (after bench proof): the two landscape 9×10.6 mm capsules become two <b>portrait windows ≈9.5 × 17–19 mm</b> (one per display, 10.9 × 21.7 mm of active area available). OLED mounts become two side-by-side 27 mm carriers. I cut this the same day you say go.</li>
+<li><b>Bonus:</b> each eye gets 128 px of height — sleepy droops, happy arcs and the <code>interrupted</code> wide-eye pose all get dramatically more expressive than the single-display plan.</li>
+</ol></div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(w, h, parent) { const s = document.createElementNS(NS, "svg"); s.setAttribute("width", w); s.setAttribute("height", h); s.setAttribute("viewBox", `0 0 ${w} ${h}`); parent.appendChild(s); return s; }
+function el(s, tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); s.appendChild(e); return e; }
+function txt(s, x, y, str, size, color, anchor, weight) { const t = el(s, "text", { x, y, "font-size": size || 12, fill: color || "#1e2a32", "text-anchor": anchor || "start", "font-family": "-apple-system,Segoe UI,sans-serif" }); if (weight) t.setAttribute("font-weight", weight); t.textContent = str; return t; }
+const C = { red:"#d63c2f", blk:"#333", blue:"#2f6fd0", yel:"#c9a10a", pur:"#7a3fc9", org:"#e07b12", grn:"#1e8a4c", five:"#b3121a" };
+
+(function () {
+  const svg = svgEl(940, 560, document.getElementById("diagram"));
+  /* ---------- Glyph C3 (centre) ---------- */
+  el(svg, "rect", { x: 380, y: 90, width: 180, height: 330, rx: 12, fill: "#1d8a4e", stroke: "#136232", "stroke-width": 2 });
+  el(svg, "rect", { x: 425, y: 108, width: 90, height: 88, rx: 6, fill: "#c9ccd2", stroke: "#8a8f98", "stroke-width": 1.5 });
+  txt(svg, 470, 146, "ESP32-C3", 13, "#333", "middle", 700);
+  txt(svg, 470, 164, "WROOM", 10, "#555", "middle");
+  el(svg, "rect", { x: 440, y: 238, width: 60, height: 24, rx: 4, fill: "#f3f4f6", stroke: "#999" });
+  txt(svg, 470, 254, "USB-C", 11, "#333", "middle", 600);
+  txt(svg, 470, 292, "GLYPH C3", 15, "#fff", "middle", 800);
+  txt(svg, 470, 310, "laptop USB = power + Nero link", 10, "#d7f3e2", "middle");
+  const LP = { "3V3": 130, "GND": 160, "SDA": 190, "SCL": 220 };
+  const RP = { "MO": 190, "MI": 220, "D0": 250, "D1": 280, "SCK": 310, "3V3": 345, "5V": 372 };
+  for (const [n, y] of Object.entries(LP)) {
+    el(svg, "circle", { cx: 380, cy: y, r: 5, fill: "#ffd97a", stroke: "#8a6d1a" });
+    txt(svg, 372, y + 4, n, 11, "#fff", "end", 600);
+  }
+  for (const [n, y] of Object.entries(RP)) {
+    el(svg, "circle", { cx: 560, cy: y, r: 5, fill: "#ffd97a", stroke: "#8a6d1a" });
+    txt(svg, 568, y + 4, n, 11, "#fff", "start", 600);
+  }
+  txt(svg, 380, 104, "left edge", 10, "#cfe9da", "start");
+  txt(svg, 560, 104, "right edge", 10, "#cfe9da", "end");
+
+  /* ---------- OLED LEFT ---------- */
+  el(svg, "rect", { x: 90, y: 110, width: 130, height: 140, rx: 8, fill: "#23479c", stroke: "#16336e", "stroke-width": 2 });
+  el(svg, "rect", { x: 105, y: 122, width: 56, height: 112, rx: 3, fill: "#0a0a12", stroke: "#000" });
+  txt(svg, 133, 172, "EYE L", 13, "#e8f6ff", "middle", 700);
+  txt(svg, 133, 188, "0.96\" SSD1306", 9.5, "#9fc3ff", "middle");
+  txt(svg, 133, 200, "rotated 64×128", 9.5, "#9fc3ff", "middle");
+  const OL = { "VCC": 128, "GND": 150, "SDA": 172, "SCK": 194 };
+  for (const [n, y] of Object.entries(OL)) { el(svg, "circle", { cx: 220, cy: y, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 228, y + 4, n, 10.5, "#333", "start", 600); }
+
+  /* ---------- OLED RIGHT ---------- */
+  el(svg, "rect", { x: 720, y: 110, width: 130, height: 140, rx: 8, fill: "#23479c", stroke: "#16336e", "stroke-width": 2 });
+  el(svg, "rect", { x: 789, y: 122, width: 56, height: 112, rx: 3, fill: "#0a0a12", stroke: "#000" });
+  txt(svg, 817, 172, "EYE R", 13, "#e8f6ff", "middle", 700);
+  txt(svg, 817, 188, "0.96\" SSD1306", 9.5, "#9fc3ff", "middle");
+  txt(svg, 817, 200, "rotated 64×128", 9.5, "#9fc3ff", "middle");
+  const OR = { "VCC": 128, "GND": 150, "SDA": 172, "SCK": 194 };
+  for (const [n, y] of Object.entries(OR)) { el(svg, "circle", { cx: 720, cy: y, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 712, y + 4, n, 10.5, "#333", "end", 600); }
+
+  /* ---------- AMP (bottom centre) ---------- */
+  el(svg, "rect", { x: 400, y: 330, width: 140, height: 105, rx: 8, fill: "#16161d", stroke: "#000", "stroke-width": 1.5 });
+  txt(svg, 470, 352, "MAX98357A", 13, "#fff", "middle", 700);
+  txt(svg, 470, 367, "I2S · 3W Class-D · 4Ω", 10, "#9aa0ac", "middle");
+  txt(svg, 470, 380, "(order this one — ~₹150)", 9.5, "#e2b13c", "middle");
+  /* top-edge power pins */
+  el(svg, "circle", { cx: 430, cy: 330, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 430, 324, "VIN", 10.5, "#fff", "middle", 600);
+  el(svg, "circle", { cx: 470, cy: 330, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 470, 324, "GND", 10.5, "#fff", "middle", 600);
+  /* left data pin */
+  el(svg, "circle", { cx: 400, cy: 402, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 392, 406, "DIN", 10.5, "#fff", "end", 600);
+  /* right pins */
+  el(svg, "circle", { cx: 540, cy: 402, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 548, 406, "BCLK", 10.5, "#fff", "start", 600);
+  el(svg, "circle", { cx: 540, cy: 384, r: 4.5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 548, 388, "LRC", 10.5, "#fff", "start", 600);
+  /* speaker out pins (bottom corners) */
+  el(svg, "circle", { cx: 418, cy: 435, r: 5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 408, 439, "+", 13, "#fff", "end", 700);
+  el(svg, "circle", { cx: 522, cy: 435, r: 5, fill: "#ffd97a", stroke: "#8a6d1a" }); txt(svg, 532, 439, "−", 13, "#fff", "start", 700);
+
+  /* ---------- speaker ---------- */
+  el(svg, "circle", { cx: 470, cy: 502, r: 32, fill: "#3a3f46", stroke: "#22262b", "stroke-width": 2 });
+  el(svg, "circle", { cx: 470, cy: 502, r: 17, fill: "#22262b", stroke: "#111" });
+  txt(svg, 470, 551, "⌀35.5 · 4Ω 3W", 11, "#333", "middle", 600);
+
+  /* ---------- wires ---------- */
+  function wire(x1, y1, x2, y2, color, w) {
+    el(svg, "path", { d: `M ${x1},${y1} C ${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, fill: "none", stroke: color, "stroke-width": w || 2.6, "stroke-linecap": "round" });
+  }
+  /* left OLED — HW I2C */
+  wire(380, LP["3V3"], 220, OL["VCC"], C.red);
+  wire(380, LP["GND"], 220, OL["GND"], C.blk);
+  wire(380, LP["SDA"], 220, OL["SDA"], C.blue);
+  wire(380, LP["SCL"], 220, OL["SCK"], C.yel);
+  /* right OLED — SW I2C */
+  wire(560, RP["MO"], 720, OR["SDA"], C.blue);
+  wire(560, RP["MI"], 720, OR["SCK"], C.yel);
+  el(svg, "path", { d: `M 560,${RP["3V3"]} C 640,${RP["3V3"]} 660,140 720,${OR["VCC"]}`, fill: "none", stroke: C.red, "stroke-width": 2.6, "stroke-linecap": "round" });
+  el(svg, "path", { d: `M 380,${LP["GND"]} C 330,${LP["GND"]} 300,240 330,300 C 350,340 380,300 470,330`, fill: "none", stroke: C.blk, "stroke-width": 2.6, "stroke-linecap": "round", "stroke-dasharray": "1 0" });
+  /* amp power */
+  el(svg, "path", { d: `M 560,${RP["5V"]} C 560,300 520,300 430,330`, fill: "none", stroke: C.five, "stroke-width": 3, "stroke-linecap": "round" });
+  /* amp I2S */
+  el(svg, "path", { d: `M 560,${RP["D0"]} C 460,${RP["D0"]} 430,340 400,402`, fill: "none", stroke: C.pur, "stroke-width": 2.6, "stroke-linecap": "round" });
+  el(svg, "path", { d: `M 560,${RP["D1"]} C 600,${RP["D1"]} 600,370 540,402`, fill: "none", stroke: C.org, "stroke-width": 2.6, "stroke-linecap": "round" });
+  el(svg, "path", { d: `M 560,${RP["SCK"]} C 600,${RP["SCK"]} 600,380 540,384`, fill: "none", stroke: C.grn, "stroke-width": 2.6, "stroke-linecap": "round" });
+  /* speaker leads */
+  el(svg, "path", { d: `M 418,435 C 428,462 440,478 450,488`, fill: "none", stroke: C.red, "stroke-width": 2.6, "stroke-linecap": "round" });
+  el(svg, "path", { d: `M 522,435 C 512,462 500,478 490,488`, fill: "none", stroke: C.blk, "stroke-width": 2.6, "stroke-linecap": "round" });
+
+  /* bus labels */
+  txt(svg, 288, 112, "HW I2C bus 1 (IO4/IO5)", 10.5, "#5b7280", "middle");
+  txt(svg, 652, 112, "SW I2C bus 2 (IO6/IO7)", 10.5, "#5b7280", "middle");
+  txt(svg, 288, 240, "I2S 3-wire", 10.5, "#7a3fc9", "middle");
+})();
+</script>
+</body>
+</html>

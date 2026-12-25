@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nero shell v2.2 — what's inside &amp; how it opens</title>
+<style>
+  :root { --ink:#1e2a32; --soft:#5b7280; --shell:#a8d4ef; --shell2:#cfe8f7; --line:#4a7d9d; --dash:#8a6d3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 30px 60px; font:14px/1.5 -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#f6f9fb; }
+  h1 { font-size:21px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:34px 0 8px; border-top:2px solid #dce8ef; padding-top:18px; }
+  .sub { color:var(--soft); margin:0 0 18px; }
+  .card { background:#fff; border:1px solid #e2ecf2; border-radius:12px; padding:14px 16px; margin-top:14px; }
+  svg { display:block; margin:0 auto; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:10px; color:var(--soft); font-size:13px; }
+  .legend b { color:var(--ink); font-weight:600; }
+  .legend .k { display:inline-block; width:22px; height:0; border-top:3px solid var(--shell); vertical-align:middle; margin-right:6px; }
+  .legend .k.dash { border-top:2px dashed var(--dash); }
+  .legend .k.screw { border-top:3px solid #c0392b; }
+  ol.steps { margin:8px 0 0; padding-left:22px; }
+  ol.steps li { margin:7px 0; }
+  .tag { display:inline-block; background:#e8f3fa; border:1px solid #cfe4ef; border-radius:6px; padding:1px 8px; font-size:12px; color:#38678a; margin-right:6px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
+  td, th { border:1px solid #e2ecf2; padding:6px 10px; text-align:left; }
+  th { background:#eef5f9; }
+</style>
+</head>
+<body>
+<h1>Nero shell v2.2 — the three printed parts, and everything hiding inside</h1>
+<p class="sub">Every number below is measured straight from the CAD (alphecca_shell_v2_2.sc). The section is cut through the vertical plane that runs face&nbsp;→&nbsp;bottom.</p>
+
+<h2>1 · Cut-through view of the assembled bot</h2>
+<div class="card"><div id="main"></div>
+<div class="legend">
+  <span><span class="k"></span><b>printed plastic</b> (wall 2.0&nbsp;mm)</span>
+  <span><span class="k dash"></span><b>dashed</b> = sits off the cut plane (projected)</span>
+  <span><span class="k screw"></span><b>red</b> = the 6 screws</span>
+</div></div>
+
+<h2>2 · Detail A — how the two shells clamp together (true scale)</h2>
+<div class="card"><div id="detail"></div>
+<p style="color:var(--soft);margin:8px 0 0;font-size:13px">
+You drive the six M3×8 self-tapping screws <b>while the halves are held together</b> — the seam is wide open,
+so the screwdriver reaches everything easily. The heads end up hidden inside the ball; the outside stays perfectly clean.
+</p></div>
+
+<h2>3 · The seam, seen from the front (bolt pattern)</h2>
+<div class="card"><div id="plan"></div></div>
+
+<h2>4 · How the parts arrive on the print plate</h2>
+<div class="card"><div id="print"></div>
+<p style="color:var(--soft);margin:8px 0 0;font-size:13px">
+The <b>.3mf</b> already contains all three parts, each lying in its best printing orientation —
+face dome down (smooth face, no supports on the outside), back shell opening-up (prints support-free),
+ring flat on its foot. In the slicer just press <b>Arrange</b> (they import stacked at the origin), slice, print one job.
+</p></div>
+
+<h2>5 · Assembly order</h2>
+<div class="card"><ol class="steps">
+  <li><b>Back shell first:</b> speaker presses into its ⌀40.3 cradle (a foam gasket ring helps), ESP32-C3 onto its printed mounts, wires dressed, USB-C plug poked out through its exit tunnel.</li>
+  <li><b>Front shell:</b> OLED drops in behind the eye windows from inside, held against the 2&nbsp;mm wall (foam pad / tape); its 4-wire jumper is plugged in now.</li>
+  <li><b>Mate the halves</b> on the ⌀72.8/⌀60 flanges, then <b>six M3×8 screws</b> while held together (Detail A). Heads stay inside.</li>
+  <li><b>Base ring</b> drops over the bottom — done. To reopen later: lift off the ring, six slim screws… possible but fiddly, so lock the speaker depth <i>before</i> printing.</li>
+</ol></div>
+
+<h2>6 · What each hidden thing is for</h2>
+<div class="card"><table>
+<tr><th>Thing you can see inside</th><th>What it is</th><th>Key size</th></tr>
+<tr><td>Two flat rings meeting at the seam</td><td>The clamp joint — the whole shell opens here</td><td>⌀72.8 outer / ⌀60 bore</td></tr>
+<tr><td>Six round bosses + small holes in them</td><td>M3 self-tapping screw pilots</td><td>⌀6 boss, ⌀2.5 hole ×4.4&nbsp;deep</td></tr>
+<tr><td>Six plain holes opposite them (in the face shell)</td><td>Screw clearance holes</td><td>⌀3.6</td></tr>
+<tr><td>Round collar at the centre-back</td><td>Speaker cradle — speaker rim drops in</td><td>⌀44 collar, ⌀40.3 bore, 4&nbsp;mm deep</td></tr>
+<tr><td>Four slots in the lower shell wall</td><td>Speaker grille — the sound exits here (down/back)</td><td>≈4.5×2&nbsp;mm each</td></tr>
+<tr><td>Two long ledges + small posts &amp; nubs</td><td>Printed mounts: OLED rests across the ledges, board posts + nubs locate the ESP32-C3</td><td>ledges at ±7.9, top at 4.2</td></tr>
+<tr><td>Small framed opening on the side at the equator</td><td>USB-C cable exit with support struts</td><td>tunnel ≈9.5&nbsp;tall</td></tr>
+<tr><td>Ring: wall + hollow inside + centre hole</td><td>Desk stand; the hollow echoes the speaker, the centre hole clears the seam lips &amp; passes wiring</td><td>⌀60/⌀56, chamber ⌀46.5, hole ⌀30</td></tr>
+</table></div>
+
+<h2>7 · Seeing them yourself in SolidCraft</h2>
+<div class="card"><ol class="steps">
+  <li>In the left <b>parts tree</b>, every body has an <b>eye icon</b> — click the eye next to <i>FrontShell</i> to hide the face and look straight into the back shell. Orbit inside. Bring it back the same way.</li>
+  <li>You can also slice: the app has <b>section / exploded-view</b> tooling in its view menus if you want a live cut-away.</li>
+  <li>This page is your annotated map — keep it open beside the CAD and every dotted thing will match a table row above.</li>
+</ol></div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(w, h, parent) {
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("width", w); s.setAttribute("height", h);
+  s.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  parent.appendChild(s); return s;
+}
+function el(s, tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  s.appendChild(e); return e;
+}
+function txt(s, x, y, str, size, color, anchor, weight) {
+  const t = el(s, "text", { x, y, "font-size": size || 12, fill: color || "#1e2a32",
+    "text-anchor": anchor || "start", "font-family": "-apple-system,Segoe UI,sans-serif" });
+  if (weight) t.setAttribute("font-weight", weight);
+  t.textContent = str; return t;
+}
+function leader(s, x1, y1, x2, y2) {
+  el(s, "line", { x1, y1, x2, y2, stroke: "#8a6d3b", "stroke-width": 1, "stroke-dasharray": "2 2" });
+  el(s, "circle", { cx: x1, cy: y1, r: 2.2, fill: "#8a6d3b" });
+}
+const WALL = "#a8d4ef", WALLST = "#4a7d9d", AIR = "#ffffff", DASH = "#8a6d3b", SCREW = "#c0392b";
+
+/* ---------- 1. main section : plane X=0, +Y up, +Z right ---------- */
+(function () {
+  const S = 4.2, CX = 470, CY = 300;
+  const X = z => CX + z * S, Y = y => CY - y * S;
+  const svg = svgEl(960, 560, document.getElementById("main"));
+  // desk line
+  el(svg, "line", { x1: 120, y1: Y(-45) + 14, x2: 900, y2: Y(-45) + 14, stroke: "#c9d6de", "stroke-width": 2 });
+  txt(svg, 896, Y(-45) + 30, "desk", 12, "#8aa0ad", "end");
+  const P = (z, y) => `${X(z)},${Y(y)}`;
+  const arc = (r, a0, a1, ccw) => {  // angles measured from +Z axis (deg), CCW towards +Y
+    const p0 = [r * Math.cos(a0 * Math.PI / 180), r * Math.sin(a0 * Math.PI / 180)];
+    const p1 = [r * Math.cos(a1 * Math.PI / 180), r * Math.sin(a1 * Math.PI / 180)];
+    const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+    return `M ${X(p0[0])},${Y(p0[1])} A ${r * S},${r * S} 0 ${large} ${ccw ? 1 : 0} ${X(p1[0])},${Y(p1[1])}`;
+  };
+  const rad = d => d * Math.PI / 180;
+  const angOf = (z, y) => Math.atan2(y, z) * 180 / Math.PI;
+  var WALL2 = "#c7e3f5";
+  /* base ring (drawn first, behind ball) */
+  const ringPath = `M ${X(-15)},${Y(-33)} L ${X(-30)},${Y(-33)} L ${X(-28)},${Y(-35)} L ${X(-28)},${Y(-42)}
+     L ${X(-30)},${Y(-43.5)} L ${X(-30)},${Y(-45)} L ${X(30)},${Y(-45)} L ${X(30)},${Y(-43.5)} L ${X(28)},${Y(-42)}
+     L ${X(28)},${Y(-35)} L ${X(30)},${Y(-33)} L ${X(15)},${Y(-33)} L ${X(15)},${Y(-35)} L ${X(23.25)},${Y(-35)}
+     L ${X(23.25)},${Y(-42)} L ${X(0)},${Y(-42)} L ${X(0)},${Y(-35)} L ${X(-15)},${Y(-35)} Z`;
+  el(svg, "path", { d: ringPath, fill: WALL, stroke: WALLST, "stroke-width": 1.5 });
+  txt(svg, X(0) - 60, Y(-40.5), "BaseRing", 12, "#33607e", "start", 600);
+  txt(svg, X(-31.5), Y(-38.5), "chamber ⌀46.5\n(echo space)", 11, "#33607e");
+  txt(svg, X(16.5), Y(-33.6), "top face — ball rests here", 10.5, "#33607e");
+  txt(svg, X(0) + 6, Y(-33.9), "centre hole ⌀30", 10.5, "#33607e");
+  /* back shell section (left/right symmetric pieces) */
+  function half(sign) {
+    const s = sign;
+    const seamZout = 37.828, seamZin = 35.7, flatZ = -33, flatYlo = -22.6;
+    const outer = arc(40, angOf(seamZout * s, 13), angOf(flatZ, flatYlo), false);
+    const inner = arc(38, angOf(flatZ, Math.sqrt(38 * 38 - 33 * 33) * 1) * 1, angOf(seamZin * s, 13), true);
+    // build closed path: outer arc from seam down to flat, up the flat to seam plane? flat meets inner sphere at Y=+/-sqrt(1444-1089)
+    const flatInnerY = Math.sqrt(38 * 38 - 33 * 33); // 18.14
+    const d = `M ${P(seamZout * s, 13)} ` +
+      arcPath(40, angOf(seamZout * s, 13), angOf(flatZ, flatYlo), s) + " " +
+      `L ${P(flatZ, 13)} L ${P(seamZin * s, 13)} ` +
+      arcPath(38, angOf(seamZin * s, 13), angOf(flatZ, flatInnerY), !s) + " Z";
+    return d;
+  }
+  function arcPath(r, a0, a1, sweep) {
+    const p0 = [r * Math.cos(rad(a0)), r * Math.sin(rad(a0))];
+    const p1 = [r * Math.cos(rad(a1)), r * Math.sin(rad(a1))];
+    return `A ${r * S},${r * S} 0 0 ${sweep} ${X(p1[0])},${Y(p1[1])}`;
+  }
+  const backD = `M ${P(37.828, 13)} ${arcPath(40, angOf(37.828, 13), angOf(-33, -22.6), 1)}
+    L ${P(-33, -18.14)} ${arcPath(38, angOf(-33, -18.14), angOf(35.7, 13), 0)} Z`;
+  el(svg, "path", { d: backD, fill: WALL, stroke: WALLST, "stroke-width": 1.5 });
+  /* face cap section */
+  const capD = `M ${P(-37.828, 13)} ${arcPath(40, angOf(-37.828, 13), angOf(37.828, 13), 1)}
+     L ${P(35.7, 13)} ${arcPath(38, angOf(35.7, 13), angOf(-35.7, 13), 0)} Z`;
+  el(svg, "path", { d: capD, fill: WALL2, stroke: WALLST, "stroke-width": 1.5 });
+  /* flanges: cap 13..15, back 11.5..13, r30..36.4 */
+  function flange(y0, y1, fill) {
+    el(svg, "rect", { x: X(-36.4), y: Y(y1), width: (36.4 - 30) * S, height: (y1 - y0) * S, fill, stroke: WALLST, "stroke-width": 1 });
+    el(svg, "rect", { x: X(30), y: Y(y1), width: (36.4 - 30) * S, height: (y1 - y0) * S, fill, stroke: WALLST, "stroke-width": 1 });
+  }
+  flange(13, 15, "#c7e3f5"); flange(11.5, 13, WALL);
+  txt(svg, X(0) + 8, Y(15.6), "clamp flanges ⌀72.8/⌀60", 11, "#33607e", "start", 600);
+  /* bosses + pilots + screws (projected, this plane passes between them) */
+  for (const s of [-1, 1]) {
+    el(svg, "rect", { x: X(33.2 * s) - 3 * S, y: Y(11.5), width: 6 * S, height: 3 * S, fill: "none", stroke: DASH, "stroke-width": 1.4, "stroke-dasharray": "4 3" });
+    el(svg, "line", { x1: X(33.2 * s), y1: Y(15), x2: X(33.2 * s), y2: Y(8.5), stroke: SCREW, "stroke-width": 3 });
+    el(svg, "rect", { x: X(33.2 * s) - 2.75 * S, y: Y(18), width: 5.5 * S, height: 3 * S, fill: SCREW, opacity: .85, rx: 1 });
+    el(svg, "line", { x1: X(33.2 * s), y1: Y(15), x2: X(33.2 * s), y2: Y(18), stroke: SCREW, "stroke-width": 5.5 * S / 2.2, opacity: .85 });
+  }
+  /* eyes (projected on the face) */
+  for (const s of [-1, 1]) {
+    el(svg, "rect", { x: X(5 * s) - 4.5 * S, y: Y(35 + 5.3), width: 9 * S, height: 10.6 * S, rx: 4.49 * S,
+      fill: "#f9fbfd", stroke: WALLST, "stroke-width": 1.2, "stroke-dasharray": "4 3" });
+  }
+  txt(svg, X(11), Y(38), "eye windows\n9.0×10.6", 10.5, "#33607e");
+  /* OLED behind eyes */
+  el(svg, "rect", { x: X(-13), y: Y(33), width: 26 * S, height: 2.2 * S, fill: "#123", opacity: .85, stroke: "none" });
+  txt(svg, X(-13), Y(34.4), "OLED behind the windows", 10.5, "#33607e");
+  /* speaker cradle */
+  el(svg, "rect", { x: X(-22), y: Y(-21.6), width: 44 * S, height: 3 * S, fill: WALL, stroke: WALLST, "stroke-width": 1 });
+  el(svg, "rect", { x: X(-20.15), y: Y(-25.6), width: 40.3 * S, height: 4 * S, fill: "#eef6fb", stroke: WALLST, "stroke-width": 1 });
+  txt(svg, X(0) - 60, Y(-26.6), "speaker cradle ⌀44 / ⌀40.3 — speaker drops in", 10.5, "#33607e", "start", 600);
+  /* grille slots (projected) */
+  for (const xg of [-14, -6, 2, 10]) {
+    el(svg, "rect", { x: X(-18.5) - 1 * S + (xg + 2) * 0.9, y: Y(-35.5), width: 2 * S, height: 4.5 * S, fill: "#eef6fb", stroke: WALLST, "stroke-width": 1, "stroke-dasharray": "3 2" });
+  }
+  txt(svg, X(-21), Y(-36.5), "4 grille slots — sound exits (lower shell)", 10.5, "#33607e");
+  /* USB exit (projected) */
+  el(svg, "rect", { x: X(4.5) - 1 * S, y: Y(0.5), width: 2 * S, height: 9 * S, fill: "#eef6fb", stroke: WALLST, "stroke-width": 1, "stroke-dasharray": "3 2" });
+  txt(svg, X(7.5), Y(3.5), "USB-C exit (side,\nframed with struts)", 10.5, "#33607e");
+  /* flat bottom label */
+  txt(svg, X(-30), Y(-31.6), "flat bottom", 10.5, "#33607e");
+  /* seam lips dipping through centre hole */
+  txt(svg, X(-13.5), Y(-31.8), "seam lips dip through the hole (2 mm clear)", 10, "#8a6d3b");
+  leader(svg, X(-13), Y(-31), X(-4), Y(-32.4));
+  /* callout numbers */
+  const co = (n, x1, y1, x2, y2) => {
+    leader(svg, x1, y1, x2, y2);
+    el(svg, "circle", { cx: x2, cy: y2, r: 9, fill: "#fff", stroke: "#33607e", "stroke-width": 1.4 });
+    txt(svg, x2, y2 + 4, String(n), 11, "#33607e", "middle", 700);
+  };
+  co(1, X(0), Y(40), X(0) + 30, Y(40) - 14);           txt(svg, X(0) + 42, Y(40) - 10, "FrontShell — face, wall 2.0", 11.5, "#1e2a32", "start", 600);
+  co(2, X(-33.2), Y(9.8), X(-33.2) - 40, Y(6));        txt(svg, X(-33.2) - 44, Y(6) - 4, "6× M3 screws — drive while halves are together", 11.5, "#1e2a32", "start", 600);
+  co(3, X(22), Y(-23.1), X(22) + 60, Y(-20));          txt(svg, X(22) + 64, Y(-20) - 4, "BackShell — body, wall 2.0", 11.5, "#1e2a32", "start", 600);
+  co(4, X(0), Y(-45), X(0) + 40, Y(-45) + 18);         txt(svg, X(0) + 44, Y(-45) + 14, "BaseRing — stand + echo chamber", 11.5, "#1e2a32", "start", 600);
+  txt(svg, 20, 26, "section through the face–bottom plane · mm-scale 4.2 px/mm", 11, "#8aa0ad");
+})();
+
+/* ---------- 2. Detail A : true-scale screw joint ---------- */
+(function () {
+  const S = 13, CX = 300, CY = 300;
+  const X = r => CX + r * S, Y = y => CY - y * S;
+  const svg = svgEl(680, 400, document.getElementById("detail"));
+  const R = (r0, r1, y0, y1, fill, dash) => el(svg, "rect", { x: X(r0), y: Y(y1), width: (r1 - r0) * S, height: (y1 - y0) * S, fill: fill || WALL, stroke: WALLST, "stroke-width": 1.2, ...(dash ? { "stroke-dasharray": dash } : {}) });
+  // right half shown; mirror ghost on left as reference
+  R(30, 36.4, 11.5, 13);                    // back flange
+  R(30.2, 36.2, 8.5, 11.5);                 // boss
+  R(30.2, 36.2, 8.5, 11.5, "none");
+  R(31.95, 34.45, 8.5, 12.9, "#fff");       // pilot (air)
+  R(30, 36.4, 13, 15, "#c7e3f5");           // cap flange
+  R(31.4, 35, 13, 15, "#fff");              // clearance (air)
+  // screw M3x8 socket
+  el(svg, "rect", { x: X(33.2) - 2.75 * S, y: Y(18), width: 5.5 * S, height: 3 * S, fill: SCREW, rx: 1.5 });
+  el(svg, "rect", { x: X(33.2) - 0.6 * S, y: Y(16.2), width: 1.2 * S, height: 1.8 * S, fill: "#7d241a" });
+  el(svg, "line", { x1: X(33.2), y1: Y(15), x2: X(33.2), y2: Y(8.7), stroke: SCREW, "stroke-width": 3 });
+  // thread hint
+  for (let y = 12.9; y > 9; y -= 0.55) el(svg, "line", { x1: X(33.2) - 1.5, y1: Y(y), x2: X(33.2) + 1.5, y2: Y(y) - 3, stroke: SCREW, "stroke-width": 1 });
+  const L = (a, b, c, d) => leader(svg, a, b, c, d);
+  const notes = [
+    ["cap flange (⌀3.6 clearance)", X(36.4), Y(14), X(36.4) + 26, Y(14) - 16],
+    ["boss ⌀6 ×3", X(36.2), Y(10), X(36.2) + 30, Y(10) - 4],
+    ["pilot ⌀2.5 ×4.4 deep (self-tap)", X(34.45), Y(8.9), X(34.45) + 46, Y(7)],
+    ["M3×8 socket head — hidden inside", X(36), Y(18.6), X(36) + 40, Y(19.6)],
+    ["back flange", X(30), Y(12.2), X(30) - 90, Y(12.2)],
+    ["seam plane", X(26), Y(13), X(26) - 120, Y(13) + 14],
+  ];
+  for (const [t, a, b, c, d] of notes) { L(a, b, c, d); txt(svg, c + 4, d + 4, t, 12, "#1e2a32"); }
+  // mirror hint
+  el(svg, "line", { x1: X(30) - 8, y1: Y(8.5) - 6, x2: X(30) - 8, y2: Y(18) + 8, stroke: "#c9d6de", "stroke-width": 1.5 });
+  txt(svg, X(30) - 12, Y(19.5), "← centre", 10.5, "#8aa0ad", "end");
+  txt(svg, 16, 22, "DETAIL A · one of six screw stations · true scale 13 px/mm", 11, "#8aa0ad");
+})();
+
+/* ---------- 3. seam plan ---------- */
+(function () {
+  const S = 5.4, CX = 340, CY = 190;
+  const X = z => CX + z * S, Y = z => CY - z * S;
+  const svg = svgEl(680, 380, document.getElementById("plan"));
+  el(svg, "circle", { cx: X(0), cy: Y(0), r: 36.4 * S, fill: "#c7e3f5", stroke: WALLST, "stroke-width": 1.5 });
+  el(svg, "circle", { cx: X(0), cy: Y(0), r: 30 * S, fill: "#f4f9fc", stroke: WALLST, "stroke-width": 1.2 });
+  el(svg, "circle", { cx: X(0), cy: Y(0), r: 33.2 * S, fill: "none", stroke: "#b8cad6", "stroke-width": 1, "stroke-dasharray": "5 4" });
+  for (let k = 0; k < 6; k++) {
+    const a = rad2(k * 60), zx = 33.2 * Math.cos(a), zy = 33.2 * Math.sin(a);
+    el(svg, "circle", { cx: X(zx), cy: Y(zy), r: 3 * S, fill: "#fff", stroke: WALLST, "stroke-width": 1.2 });
+    el(svg, "circle", { cx: X(zx), cy: Y(zy), r: 1.25 * S, fill: SCREW });
+    el(svg, "circle", { cx: X(zx), cy: Y(zy), r: 1.8 * S, fill: "none", stroke: SCREW, "stroke-width": 1 });
+  }
+  function rad2(d) { return d * Math.PI / 180; }
+  // eyes + speaker cradle projected outside/inside the ring
+  el(svg, "circle", { cx: X(-8), cy: Y(0), r: 22 * S, fill: "none", stroke: DASH, "stroke-width": 1.4, "stroke-dasharray": "5 4" });
+  txt(svg, X(-8), Y(0) + 4, "speaker cradle ⌀44", 10.5, "#8a6d3b", "middle");
+  for (const s of [-1, 1]) {
+    el(svg, "rect", { x: X(5 * s) - 4.5 * S, y: Y(5) - 5.3 * S, width: 9 * S, height: 10.6 * S, rx: 4.49 * S, fill: "none", stroke: DASH, "stroke-width": 1.3, "stroke-dasharray": "4 3" });
+  }
+  txt(svg, X(5.5), Y(5) - 5.3 * S - 6, "eyes", 10.5, "#8a6d3b", "middle");
+  txt(svg, X(33.2) + 3 * S + 6, Y(0) + 4, "6× M3 on ⌀66.4 —\nred = pilot, ring = clearance", 10.5, "#1e2a32");
+  txt(svg, 16, 22, "seam plane, seen from the face · bolt circle ⌀66.4", 11, "#8aa0ad");
+})();
+
+/* ---------- 4. print strip ---------- */
+(function () {
+  const svg = svgEl(940, 240, document.getElementById("print"));
+  const base = 200;
+  function part(x, label, w, h, draw) {
+    el(svg, "line", { x1: x - w / 2 - 8, y1: base, x2: x + w / 2 + 8, y2: base, stroke: "#c9d6de", "stroke-width": 2 });
+    draw(x, base);
+    txt(svg, x, base + 20, label, 12, "#1e2a32", "middle", 600);
+  }
+  part(170, "FrontShell — face down\n(smooth dome, rim up)", 150, 60, (x, y) => {
+    el(svg, "path", { d: `M ${x - 75},${y} A 75,72 0 0 1 ${x + 75},${y} L ${x + 60},${y} A 63,60 0 0 0 ${x - 60},${y} Z`, fill: WALL, stroke: WALLST, "stroke-width": 1.5 });
+    el(svg, "rect", { x: x - 75, y: y - 6, width: 150, height: 6, fill: "#c7e3f5", stroke: WALLST });
+  });
+  part(470, "BackShell — opening up\n(prints support-free)", 160, 90, (x, y) => {
+    el(svg, "path", { d: `M ${x - 78},${y} C ${x - 78},${y - 70} ${x + 78},${y - 70} ${x + 78},${y} L ${x + 66},${y} C ${x + 66},${y - 60} ${x - 66},${y - 60} ${x - 66},${y} Z`, fill: WALL, stroke: WALLST, "stroke-width": 1.5 });
+  });
+  part(770, "BaseRing — flat", 110, 24, (x, y) => {
+    el(svg, "path", { d: `M ${x - 55},${y} L ${x + 55},${y} L ${x + 55},${y - 24} L ${x + 34},${y - 24} L ${x + 34},${y - 6} L ${x - 34},${y - 6} L ${x - 34},${y - 24} L ${x - 55},${y - 24} Z`, fill: WALL, stroke: WALLST, "stroke-width": 1.5 });
+  });
+})();
+</script>
+</body>
+</html>

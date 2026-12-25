@@ -1,0 +1,299 @@
+<div id="eye-sim">
+  <div class="viz-controls">
+    <label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="sw-auto" checked><span class="form-check-label">Auto demo</span></label>
+    <label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="sw-dim" checked><span class="form-check-label">CAD dimensions</span></label>
+    <span class="text-small text-muted">pitch 0.17 mm/px · holes L cols 5–58 / R 70–123, rows 1–63 · max eye 52×59 px @ (32,32)/(96,32)</span>
+  </div>
+
+  <div class="views">
+    <figure class="view">
+      <div class="screen">
+        <canvas id="cv-full" width="128" height="64" role="img" aria-label="Full 128 by 64 OLED framebuffer simulation"></canvas>
+        <svg id="ruler" viewBox="0 0 128 64" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="127" height="63" fill="none" stroke="rgba(255,255,255,.25)" vector-effect="non-scaling-stroke"/>
+          <rect x="5.2" y="0.76" width="52.8" height="62.36" rx="26.4" fill="none" stroke="rgba(255,209,102,.9)" vector-effect="non-scaling-stroke"/>
+          <rect x="69.9" y="0.76" width="52.8" height="62.36" rx="26.4" fill="none" stroke="rgba(255,209,102,.9)" vector-effect="non-scaling-stroke"/>
+          <rect x="6" y="2.5" width="52" height="59" fill="none" stroke="rgba(255,255,255,.38)" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>
+          <rect x="70" y="2.5" width="52" height="59" fill="none" stroke="rgba(255,255,255,.38)" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>
+          <g stroke="rgba(91,216,255,.95)" vector-effect="non-scaling-stroke">
+            <line x1="29" y1="32" x2="35" y2="32"/><line x1="32" y1="29" x2="32" y2="35"/>
+            <line x1="93" y1="32" x2="99" y2="32"/><line x1="96" y1="29" x2="96" y2="35"/>
+          </g>
+          <g font-size="3.2" fill="rgba(255,255,255,.6)" text-anchor="middle">
+            <text x="0" y="57.5">0</text><text x="29.4" y="57.5">5</text><text x="58.8" y="57.5">10</text>
+            <text x="88.2" y="57.5">15</text><text x="117.6" y="57.5">20 mm</text>
+          </g>
+          <g stroke="rgba(255,255,255,.3)" vector-effect="non-scaling-stroke">
+            <line x1="0" y1="59" x2="127" y2="59"/>
+            <line x1="0" y1="59" x2="0" y2="63"/><line x1="29.4" y1="59" x2="29.4" y2="63"/>
+            <line x1="58.8" y1="59" x2="58.8" y2="63"/><line x1="88.2" y1="59" x2="88.2" y2="63"/>
+            <line x1="117.6" y1="59" x2="117.6" y2="63"/>
+          </g>
+          <text x="32" y="9" font-size="3.1" fill="rgba(255,255,255,.72)" text-anchor="middle">max eye 52×59 px</text>
+          <text x="96.3" y="9" font-size="3.1" fill="rgba(255,209,102,.95)" text-anchor="middle">hole 9.0×10.6 mm</text>
+        </svg>
+      </div>
+      <figcaption class="text-small text-muted">Full framebuffer — SSD1306 0.96″, 128×64 px, active area 21.744 × 10.86 mm</figcaption>
+    </figure>
+
+    <figure class="view">
+      <div class="face">
+        <div class="screen screen-face">
+          <canvas id="cv-face" width="128" height="64" role="img" aria-label="Observer view through the two shell eye holes"></canvas>
+        </div>
+      </div>
+      <figcaption class="text-small text-muted">Observer view — light only escapes through the two CAD eye-hole capsules; everything else is hidden by the shell</figcaption>
+    </figure>
+  </div>
+
+  <div class="viz-controls states" id="state-buttons" role="group" aria-label="Eye state"></div>
+  <p class="text-small text-muted readout" aria-live="polite" id="readout"></p>
+</div>
+
+<style>
+#eye-sim .views{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin:10px 0}
+#eye-sim figure{margin:0;flex:1 1 300px;max-width:480px}
+#eye-sim .screen{position:relative;aspect-ratio:2/1;background:#04090f;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 26px rgba(255,255,255,.10)}
+#eye-sim canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#eye-sim #ruler{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#eye-sim .face{background:#8fc2e4;border-radius:24px;padding:13px;box-shadow:inset 0 -4px 10px rgba(25,55,90,.28)}
+#eye-sim .screen-face{border-radius:12px;box-shadow:inset 0 0 0 1px rgba(20,40,60,.22)}
+#eye-sim .states{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#eye-sim .readout{margin-top:8px;min-height:1em}
+</style>
+
+<script>
+(function () {
+  'use strict';
+  /* ---------- core (canonical: Alphecca-Bot/firmware/eyes_portable.js) ---------- */
+  const W = 128, H = 64;
+  const EYE = { L_CX: 32, R_CX: 96, CY: 32, MAX_W: 52, MAX_H: 59 };
+  const HOLE = { cLx: 31.60, cRx: 96.30, cy: 31.94, r: 26.41, halfH: 31.18 };
+
+  function makeFB() { return new Uint8Array(W * H); }
+  function px(fb, x, y, v) {
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || x >= W || y < 0 || y >= H) return;
+    fb[y * W + x] = v;
+  }
+  function drawBox(fb, x, y, w, h) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(fb, x + i, y + j, 1);
+  }
+  function clearBox(fb, x, y, w, h) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(fb, x + i, y + j, 0);
+  }
+  function drawDisc(fb, cx, cy, r, v = 1) {
+    const y0 = Math.max(0, Math.ceil(cy - r)), y1 = Math.min(H - 1, Math.floor(cy + r));
+    for (let yy = y0; yy <= y1; yy++) {
+      const dy = yy - cy, s = r * r - dy * dy;
+      if (s < 0) continue;
+      const dx = Math.sqrt(s);
+      const xa = Math.max(0, Math.ceil(cx - dx)), xb = Math.min(W - 1, Math.floor(cx + dx));
+      for (let xx = xa; xx <= xb; xx++) px(fb, xx, yy, v);
+    }
+  }
+  function drawLine(fb, x0, y0, x1, y1) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    for (;;) {
+      px(fb, x0, y0, 1);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  }
+  function drawCapsuleV(fb, cx, cy, w, h) {
+    if (h <= w) {
+      const hh = Math.max(1, h / 2), off = Math.max(0, (w - h) / 2);
+      drawDisc(fb, cx - off, cy, hh); drawDisc(fb, cx + off, cy, hh);
+      drawBox(fb, cx - off, cy - hh, off * 2 + 1, hh * 2 + 1);
+    } else {
+      const r = w / 2, top = cy - (h - w) / 2, bot = cy + (h - w) / 2;
+      drawDisc(fb, cx, top, r); drawDisc(fb, cx, bot, r);
+      drawBox(fb, cx - r, top, w, bot - top);
+    }
+  }
+  function drawEye(fb, cx, cy, w, h, opt = {}) {
+    const st = opt.style || 'normal';
+    if (st === 'x') {
+      const hw = Math.max(8, w / 2), hh = Math.max(7, h / 2);
+      drawLine(fb, cx - hw, cy - hh, cx + hw, cy + hh);
+      drawLine(fb, cx - hw, cy + hh, cx + hw, cy - hh);
+      return;
+    }
+    if (st === 'line') { drawBox(fb, cx - w / 2, cy - 1, w, 2); return; }
+    const blink = Math.max(0, Math.min(1, opt.blink || 0));
+    const eh = Math.max(2.5, h * (1 - blink));
+    const ew = Math.max(6, w);
+    if (st === 'crescent') {
+      drawCapsuleV(fb, cx, cy, ew, eh);
+      drawDisc(fb, cx, cy + eh * 0.42, ew * 0.62 + 1, 0);
+      return;
+    }
+    drawCapsuleV(fb, cx, cy, ew, eh);
+    const lid = opt.lid || 0;
+    if (lid > 0) clearBox(fb, cx - ew / 2 - 2, cy - eh / 2 - 2, ew + 4, Math.round(eh * lid) + 2);
+    const gl = opt.glint || 0;
+    if (gl > 0 && blink < 0.5) clearBox(fb, cx - ew / 2 + 3, cy - eh / 2 + 3, gl, gl);
+    if (opt.orbit !== undefined) {
+      const r = ew * 0.28;
+      const ox = cx + Math.cos(opt.orbit) * r, oy = cy + Math.sin(opt.orbit) * r * 0.8;
+      clearBox(fb, ox - 1, oy - 1, 3, 3);
+    }
+  }
+  const STATE_DEFS = {
+    boot:        { easeRate: 20, blink: false, targets: (t) => {
+                     const k = Math.min(1, t / 0.9), e = k * k * (3 - 2 * k);
+                     return { w: 6 + 40 * e, h: 2.5 + 50 * e, cy: 32, style: 'normal', glint: 0 }; } },
+    idle:        { easeRate: 10, blink: true,  targets: () => ({ w: 36, h: 46, cy: 32, style: 'normal', glint: 2 }) },
+    listening:   { easeRate: 12, blink: true,  targets: (t) => ({ w: 46, h: 54 + Math.sin(t * 2), cy: 31, style: 'normal', glint: 3 }) },
+    thinking:    { easeRate: 10, blink: false, targets: (t) => ({ w: 40, h: 40, cy: 27, style: 'normal', lid: 0.55, lookX: -4 + Math.sin(t * 1.3) * 2 }) },
+    speaking:    { easeRate: 25, blink: false, targets: (t) => {
+                     const v = Math.pow(Math.max(0, Math.sin(t * 7.3) * 0.5 + 0.5), 1.5) * 0.7
+                             + Math.max(0, Math.sin(t * 2.9 + 1)) * 0.3;
+                     return { w: 44 + v * 4, h: 50 - v * 8, cy: 32 - v * 2, style: 'normal', glint: 2 }; } },
+    interrupted: { easeRate: 30, blink: false, targets: () => ({ w: 52, h: 59, cy: 30, style: 'normal', glint: 3 }) },
+    happy:       { easeRate: 10, blink: false, targets: (t) => ({ w: 46, h: 40, cy: 32 + Math.sin(t * 3), style: 'crescent' }) },
+    sad:         { easeRate: 8,  blink: false, targets: () => ({ w: 40, h: 44, cy: 34, style: 'normal', lid: 0.5 }) },
+    working:     { easeRate: 10, blink: false, targets: (t) => ({ w: 42, h: 48, cy: 32, style: 'normal', glint: 2, orbit: t * (Math.PI * 2 / 0.9) }) },
+    standby:     { easeRate: 6,  blink: false, targets: () => ({ w: 40, h: 3, cy: 32, style: 'line' }) },
+    linklost:    { easeRate: 14, blink: false, targets: () => ({ w: 26, h: 22, style: 'x' }) },
+  };
+  function stepEyes(fb, state, tSec, dt, eye, env) {
+    const def = STATE_DEFS[state] || STATE_DEFS.idle;
+    const tg = def.targets(tSec);
+    if (def.blink) {
+      env.blinkT = (env.blinkT === undefined ? 2 : env.blinkT) - dt;
+      if (env.blinkT <= 0 && env.blinkPhase < 0) env.blinkPhase = 0;
+    }
+    let blink = 0;
+    if (env.blinkPhase >= 0) {
+      env.blinkPhase += dt / 0.13;
+      blink = env.blinkPhase < 0.5 ? env.blinkPhase * 2 : Math.max(0, 2 - env.blinkPhase * 2);
+      if (env.blinkPhase >= 1) {
+        env.blinkPhase = -1;
+        env.blinkT = 2.5 + Math.random() * 3;
+        if (Math.random() < 0.15) env.blinkPhase = 0;
+      }
+    }
+    if (state === 'idle') {
+      env.saccT = (env.saccT === undefined ? 1 : env.saccT) - dt;
+      if (env.saccT <= 0) {
+        env.saccX = Math.round(Math.random() * 6 - 3);
+        env.saccT = 1 + Math.random() * 2.5;
+      }
+    } else env.saccX = 0;
+    const k = 1 - Math.exp(-dt * (def.easeRate || 10));
+    eye.w += (tg.w - eye.w) * k;
+    eye.h += (tg.h - eye.h) * k;
+    eye.cy += ((tg.cy || EYE.CY) - eye.cy) * k;
+    eye.look += ((tg.lookX || 0) + (env.saccX || 0) - eye.look) * k;
+    eye.style = tg.style;
+    eye.lid = tg.lid || 0;
+    eye.glint = tg.glint !== undefined ? tg.glint : 0;
+    eye.orbit = tg.orbit;
+    eye.blink = blink;
+    eye.w = Math.min(EYE.MAX_W, Math.max(6, eye.w));
+    eye.h = Math.min(EYE.MAX_H, Math.max(2.5, eye.h));
+    fb.fill(0);
+    const o = { blink: eye.blink, style: eye.style, lid: eye.lid, glint: eye.glint, orbit: eye.orbit };
+    drawEye(fb, EYE.L_CX + eye.look, eye.cy, eye.w, eye.h, o);
+    drawEye(fb, EYE.R_CX + eye.look, eye.cy, eye.w, eye.h, o);
+  }
+  function freshEye() { return { w: 2, h: 2, cy: 32, look: 0, style: 'normal', lid: 0, glint: 0, blink: 0 }; }
+  function freshEnv() { return { blinkT: 2.5, blinkPhase: -1, saccT: 1, saccX: 0 }; }
+
+  /* ---------- simulator UI ---------- */
+  const root = document.getElementById('eye-sim');
+  const cvF = root.querySelector('#cv-full'), cvM = root.querySelector('#cv-face');
+  const ctxF = cvF.getContext('2d'), ctxM = cvM.getContext('2d');
+  const imgF = ctxF.createImageData(128, 64), imgM = ctxM.createImageData(128, 64);
+  const fb = makeFB(), eye = freshEye(), env = freshEnv();
+  let state = 'boot', tSec = 0, auto = true, demoIdx = 0, demoT = 0;
+  const DEMO = [['boot', 2.4], ['idle', 4], ['listening', 3], ['speaking', 4.5], ['interrupted', 1.2],
+                ['listening', 2], ['thinking', 3.2], ['speaking', 3.5], ['happy', 3], ['working', 3.2],
+                ['sad', 3], ['standby', 3.5], ['linklost', 3]];
+
+  const mask = new Uint8Array(128 * 64);
+  (function () {
+    const mk = (cxh) => (col, row) => {
+      const dx = col - cxh, dy = row - HOLE.cy, ady = Math.abs(dy);
+      if (ady <= HOLE.halfH - HOLE.r) return Math.abs(dx) <= HOLE.r;
+      return dx * dx + dy * dy <= HOLE.r * HOLE.r;
+    };
+    const L = mk(HOLE.cLx), R = mk(HOLE.cRx);
+    for (let row = 0; row < 64; row++) for (let col = 0; col < 128; col++)
+      mask[row * 128 + col] = (L(col, row) || R(col, row)) ? 1 : 0;
+  })();
+
+  function render() {
+    const dF = imgF.data, dM = imgM.data;
+    for (let i = 0, n = 128 * 64; i < n; i++) {
+      const on = fb[i];
+      let r = 4, g = 9, b = 15;
+      if (on) { r = 250; g = 252; b = 255; }
+      dF[i * 4] = r; dF[i * 4 + 1] = g; dF[i * 4 + 2] = b; dF[i * 4 + 3] = 255;
+      if (mask[i]) { if (on) { r = 250; g = 252; b = 255; } else { r = 11; g = 20; b = 29; } }
+      else { r = 143; g = 194; b = 228; }
+      dM[i * 4] = r; dM[i * 4 + 1] = g; dM[i * 4 + 2] = b; dM[i * 4 + 3] = 255;
+    }
+    ctxF.putImageData(imgF, 0, 0);
+    ctxM.putImageData(imgM, 0, 0);
+  }
+
+  const LABELS = [['boot', 'Boot'], ['idle', 'Idle'], ['listening', 'Listening'], ['thinking', 'Thinking'],
+                  ['speaking', 'Speaking'], ['interrupted', 'Interrupted'], ['happy', 'Happy'], ['sad', 'Sad'],
+                  ['working', 'Working'], ['standby', 'Standby'], ['linklost', 'Link lost']];
+  const btnBox = root.querySelector('#state-buttons');
+  const btns = {};
+  LABELS.forEach(([key, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-sm';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => setState(key, true));
+    btnBox.appendChild(b);
+    btns[key] = b;
+  });
+  const swAuto = root.querySelector('#sw-auto'), swDim = root.querySelector('#sw-dim');
+  const ruler = root.querySelector('#ruler'), readout = root.querySelector('#readout');
+  swAuto.addEventListener('change', () => { auto = swAuto.checked; demoIdx = 0; demoT = 0; });
+  swDim.addEventListener('change', () => { ruler.style.display = swDim.checked ? '' : 'none'; });
+
+  function setState(key, manual) {
+    if (manual) { auto = false; swAuto.checked = false; demoIdx = 0; demoT = 0; }
+    state = key; tSec = 0; env.blinkPhase = -1; env.blinkT = 2.5;
+    for (const k in btns) btns[k].setAttribute('aria-pressed', k === key ? 'true' : 'false');
+  }
+  setState('boot', false);
+
+  let lastTxt = '';
+  function updateReadout() {
+    const txt = state + ' — eyes ' + Math.round(eye.w) + '×' + Math.round(eye.h) + ' px · blink ' +
+                Math.round(eye.blink * 100) + '% · look ' + (eye.look >= 0 ? '+' : '') + Math.round(eye.look) + ' px';
+    if (txt !== lastTxt) { readout.textContent = txt; lastTxt = txt; }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (auto) {
+      demoT += dt;
+      if (demoT >= DEMO[demoIdx][1]) { demoT = 0; demoIdx = (demoIdx + 1) % DEMO.length; setState(DEMO[demoIdx][0], false); }
+    }
+    tSec += dt;
+    stepEyes(fb, state, tSec, dt, eye, env);
+    render();
+    updateReadout();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

@@ -1,0 +1,101 @@
+<div id="amp-pin-map">
+  <style>
+    #amp-pin-map { width: 100%; color: var(--foreground); }
+    #amp-pin-map h3 { margin: 0 0 2px; }
+    #amp-pin-map svg { width: 100%; height: auto; display: block; }
+    #amp-pin-map .amp-wires { margin-top: 6px; }
+    #amp-pin-map .amp-note { color: var(--muted-foreground); margin: 10px 0 0; }
+  </style>
+
+  <h3>MAX98357A — which pins get a wire</h3>
+
+  <svg viewBox="0 0 620 420" role="img" aria-labelledby="amp-svg-title amp-svg-desc">
+    <title id="amp-svg-title">Amp board with every pad named</title>
+    <desc id="amp-svg-desc">Purple amp board seen from the chip side. Two speaker pads sit at the top, marked minus on the left and plus on the right. Along the bottom edge are seven gold pads; from left to right they are named LRC, BCLK, DIN, GAIN, SD, GND, VIN, printed alternately above and below the row.</desc>
+
+    <rect x="55" y="22" width="510" height="352" rx="16" fill="#6b2f92" stroke="#45205e" stroke-width="2"/>
+
+    <circle cx="92" cy="58" r="13" fill="none" stroke="#d9a441" stroke-width="7"/>
+    <circle cx="528" cy="58" r="13" fill="none" stroke="#d9a441" stroke-width="7"/>
+    <circle cx="92" cy="338" r="13" fill="none" stroke="#d9a441" stroke-width="7"/>
+    <circle cx="528" cy="338" r="13" fill="none" stroke="#d9a441" stroke-width="7"/>
+
+    <rect x="250" y="64" width="140" height="66" rx="8" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+    <circle cx="280" cy="97" r="8.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="360" cy="97" r="8.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="222" y="80" width="34" height="34" rx="8" fill="#ffffff"/>
+    <text x="239" y="104" text-anchor="middle" font-size="26" font-weight="500" fill="#45205e">−</text>
+    <rect x="386" y="80" width="34" height="34" rx="8" fill="#ffffff"/>
+    <text x="403" y="105" text-anchor="middle" font-size="26" font-weight="500" fill="#45205e">+</text>
+
+    <rect x="195" y="150" width="250" height="128" rx="10" fill="#17141c"/>
+    <text x="320" y="222" text-anchor="middle" font-size="26" font-weight="500" fill="#ffffff">MAX98357A</text>
+
+    <circle cx="130" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="190" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="250" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="310" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="370" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="430" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="490" cy="330" r="9" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+
+    <text x="130" y="300" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">LRC</text>
+    <text x="250" y="300" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">DIN</text>
+    <text x="370" y="300" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">SD</text>
+    <text x="490" y="300" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">VIN</text>
+
+    <text x="190" y="366" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">BCLK</text>
+    <text x="310" y="366" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">GAIN</text>
+    <text x="430" y="366" text-anchor="middle" font-size="21" font-weight="500" fill="#ffffff">GND</text>
+  </svg>
+
+  <svg class="amp-wires" viewBox="0 0 620 170" role="img" aria-labelledby="amp-wire-title amp-wire-desc">
+    <title id="amp-wire-title">Wire map from amp pins to Glyph pins</title>
+    <desc id="amp-wire-desc">Five amp pins get wires: LRC to IO10 SCK, BCLK to IO1 D1, DIN to IO0 D0, GND to GND, VIN to 5V. GAIN and SD get no wire.</desc>
+
+    <text x="130" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">LRC</text>
+    <text x="190" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">BCLK</text>
+    <text x="250" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">DIN</text>
+    <text x="310" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">GAIN</text>
+    <text x="370" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">SD</text>
+    <text x="430" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">GND</text>
+    <text x="490" y="26" text-anchor="middle" font-size="21" font-weight="500" fill="currentColor">VIN</text>
+
+    <circle cx="130" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="190" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="250" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="310" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="370" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="430" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <circle cx="490" cy="46" r="6.5" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+
+    <line x1="130" y1="54" x2="130" y2="112" stroke="#4a7fe0" stroke-width="3.5"/>
+    <line x1="190" y1="54" x2="190" y2="112" stroke="#d3a12b" stroke-width="3.5"/>
+    <line x1="250" y1="54" x2="250" y2="112" stroke="#35a96b" stroke-width="3.5"/>
+    <line x1="310" y1="54" x2="310" y2="112" stroke="#8a919a" stroke-width="3" stroke-dasharray="5 4"/>
+    <line x1="370" y1="54" x2="370" y2="112" stroke="#8a919a" stroke-width="3" stroke-dasharray="5 4"/>
+    <line x1="430" y1="54" x2="430" y2="112" stroke="#6f7680" stroke-width="3.5"/>
+    <line x1="490" y1="54" x2="490" y2="112" stroke="#e05252" stroke-width="3.5"/>
+
+    <text x="130" y="136" text-anchor="middle" font-size="20" font-weight="500" fill="currentColor">IO10</text>
+    <text x="130" y="157" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">SCK</text>
+
+    <text x="190" y="136" text-anchor="middle" font-size="20" font-weight="500" fill="currentColor">IO1</text>
+    <text x="190" y="157" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">D1</text>
+
+    <text x="250" y="136" text-anchor="middle" font-size="20" font-weight="500" fill="currentColor">IO0</text>
+    <text x="250" y="157" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">D0</text>
+
+    <text x="310" y="136" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">leave</text>
+    <text x="310" y="157" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">empty</text>
+
+    <text x="370" y="136" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">leave</text>
+    <text x="370" y="157" text-anchor="middle" font-size="18" fill="var(--muted-foreground)">empty</text>
+
+    <text x="430" y="136" text-anchor="middle" font-size="20" font-weight="500" fill="currentColor">GND</text>
+
+    <text x="490" y="136" text-anchor="middle" font-size="20" font-weight="500" fill="currentColor">5V</text>
+  </svg>
+
+  <p class="amp-note">Only 5 of the 7 pins get wires — GAIN and SD stay empty on purpose (default 9 dB gain, amp always on). Speaker pads: − left, + right → green screw terminal → speaker leads. Match the printed names on your board.</p>
+</div>

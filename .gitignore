@@ -1,0 +1,15 @@
+# Secrets — never commit these
+.env
+bridge/.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Design-app lock files and local scratch copies
+*.sc.lock
+* copy.sc
+
+# macOS
+.DS_Store

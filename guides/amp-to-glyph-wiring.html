@@ -1,0 +1,62 @@
+<div id="amp-glyph-wiring">
+  <style>
+    #amp-glyph-wiring { width: 100%; color: var(--foreground); }
+    #amp-glyph-wiring h3 { margin: 0 0 2px; }
+    #amp-glyph-wiring svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+    #amp-glyph-wiring .ag-note { color: var(--muted-foreground); margin: 8px 0 0; }
+  </style>
+
+  <h3>Amp → Glyph — 5 wires</h3>
+
+  <svg viewBox="0 0 640 370" role="img" aria-labelledby="ag-title ag-desc">
+    <title id="ag-title">Amp to Glyph wiring</title>
+    <desc id="ag-desc">Five wires: LRC to SCK IO10, BCLK to D1 IO1, DIN to D0 IO0, GND to GND, VIN to 5V. GAIN and SD stay empty.</desc>
+
+    <text x="125" y="40" text-anchor="middle" font-size="22" font-weight="500" fill="currentColor">MAX98357A amp</text>
+    <text x="515" y="40" text-anchor="middle" font-size="22" font-weight="500" fill="currentColor">Glyph C3</text>
+
+    <rect x="40" y="56" width="170" height="260" rx="10" fill="#6b2f92" stroke="#45205e" stroke-width="2"/>
+    <rect x="430" y="56" width="170" height="260" rx="12" fill="#1b2430" stroke="#33414f" stroke-width="2"/>
+
+    <text x="204" y="112" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">LRC</text>
+    <text x="204" y="142" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">BCLK</text>
+    <text x="204" y="172" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">DIN</text>
+    <text x="204" y="202" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">GAIN</text>
+    <text x="204" y="232" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">SD</text>
+    <text x="204" y="262" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">GND</text>
+    <text x="204" y="292" text-anchor="end" font-size="22" font-weight="500" fill="#ffffff">VIN</text>
+
+    <rect x="210" y="101" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="210" y="131" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="210" y="161" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="210" y="191" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="210" y="221" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="210" y="251" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="210" y="281" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+
+    <text x="438" y="112" font-size="22" font-weight="500" fill="#e6edf3">SCK · IO10</text>
+    <text x="438" y="142" font-size="22" font-weight="500" fill="#e6edf3">D1 · IO1</text>
+    <text x="438" y="172" font-size="22" font-weight="500" fill="#e6edf3">D0 · IO0</text>
+    <text x="438" y="262" font-size="22" font-weight="500" fill="#e6edf3">GND</text>
+    <text x="438" y="292" font-size="22" font-weight="500" fill="#e6edf3">5V</text>
+
+    <rect x="414" y="101" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="414" y="131" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="414" y="161" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="414" y="251" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+    <rect x="414" y="281" width="16" height="8" fill="#d9a441" stroke="#9c7223" stroke-width="1.5"/>
+
+    <path d="M226,105 C 300,115 340,95 414,105" fill="none" stroke="#4a7fe0" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M226,135 C 300,145 340,125 414,135" fill="none" stroke="#d3a12b" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M226,165 C 300,175 340,155 414,165" fill="none" stroke="#35a96b" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M226,255 C 300,265 340,245 414,255" fill="none" stroke="#6f7680" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M226,285 C 300,295 340,275 414,285" fill="none" stroke="#e05252" stroke-width="3.5" stroke-linecap="round"/>
+
+    <line x1="226" y1="195" x2="300" y2="195" stroke="#8a919a" stroke-width="3" stroke-dasharray="5 4"/>
+    <line x1="226" y1="225" x2="300" y2="225" stroke="#8a919a" stroke-width="3" stroke-dasharray="5 4"/>
+    <text x="310" y="202" font-size="21" fill="var(--muted-foreground)">leave empty</text>
+    <text x="310" y="232" font-size="21" fill="var(--muted-foreground)">leave empty</text>
+  </svg>
+
+  <p class="ag-note">LRC goes to the Glyph pin printed <strong>SCK</strong> (that’s IO10 — the right one for audio), BCLK to <strong>D1</strong>, DIN to <strong>D0</strong>. VIN → <strong>5V</strong> only, never 3V3. GAIN and SD stay empty. Wire with USB unplugged.</p>
+</div>

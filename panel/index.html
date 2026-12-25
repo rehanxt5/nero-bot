@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Nero · Alphecca bot control panel</title>
+<style>
+/* Tunables: accent, surfaces, type, spacing, radius, motion. */
+:root {
+  --bg: #111214;
+  --surface: #17181b;
+  --raised: #1e2024;
+  --hover: #272a2f;
+  --line: #2a2d33;
+  --line-strong: #3d4149;
+  --text: #e8e6e1;
+  --muted: #a4a7ae;
+  --dim: #8a8e97;
+  --accent: #f2c230;
+  --accent-hover: #ffd24a;
+  --accent-ink: #1a1400;
+  --ok: #4cc38a;
+  --warn: #e0a638;
+  --bad: #ef6a5a;
+  --bad-wash: rgba(239, 106, 90, 0.12);
+  --glass: #050607;
+  --font-label: "Avenir Next Condensed", "AvenirNextCondensed-DemiBold", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-body: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px;
+  --frame: 24px;              /* keeps content this far from the window's left and right edges */
+  --r-s: 6px; --r-m: 10px; --r-l: 18px;
+  --t-fast: 120ms;
+}
+* { box-sizing: border-box; }
+html { height: 100%; }
+body {
+  margin: 0; height: 100%; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bg); color: var(--text);
+  font: 400 14px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, pre, ol { margin: 0; padding: 0; }
+pre { font: inherit; }
+ol { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 600 12.5px/1 var(--font-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- top bar */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); padding: var(--s3) var(--frame); background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.brand-mark { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
+.brand-mark svg { width: 22px; height: 22px; }
+.brand h1 { font: 600 19px/1.1 var(--font-label); letter-spacing: 0.12em; text-transform: uppercase; }
+.brand p { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.top-right { display: flex; align-items: center; gap: var(--s4); }
+.runmeta { text-align: right; }
+.runstate { font: 600 12.5px/1.2 var(--font-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.uptime { font: 500 18px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s4); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--raised); color: var(--text); font: 600 13px/1 var(--font-label); letter-spacing: 0.1em; text-transform: uppercase; transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast); }
+.btn:hover { background: var(--hover); }
+.btn:active { transform: translateY(1px); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.btn:disabled { cursor: progress; }
+.btn-icon { min-height: 28px; min-width: 28px; padding: 0; }
+.btn-icon svg { width: 16px; height: 16px; }
+.btn-ghost { min-height: 30px; padding: 0 var(--s3); background: transparent; border-color: transparent; color: var(--muted); }
+.btn-ghost:hover { background: var(--hover); color: var(--text); }
+.btn-run { min-width: 140px; min-height: 44px; font-size: 15px; letter-spacing: 0.14em; }
+.btn-run svg { width: 16px; height: 16px; }
+.btn-run.is-run { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-run.is-run:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-run.is-stop { background: transparent; border-color: var(--bad); color: var(--bad); }
+.btn-run.is-stop:hover { background: var(--bad-wash); }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite; }
+
+/* ---------- left: the bot */
+.app { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 0; }
+.left { display: flex; flex-direction: column; gap: var(--s5); padding: var(--s5) var(--frame); overflow-y: auto; border-right: 1px solid var(--line); }
+.face { display: grid; grid-template-columns: auto 252px; gap: var(--s5); align-items: stretch; }
+.stage-wrap { display: flex; flex-direction: column; gap: var(--s3); }
+.block-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+.stage { --eye-scale: 2; display: grid; grid-auto-flow: column; justify-content: center; gap: var(--s5); padding: var(--s5) var(--s4) 42px; background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-l); }
+.oled { position: relative; }
+.oled canvas { display: block; width: calc(var(--eye-scale) * 64px); height: calc(var(--eye-scale) * 128px); image-rendering: pixelated; filter: drop-shadow(0 0 4px rgba(238, 244, 255, 0.22)); }
+.oled::after { content: ""; position: absolute; inset: 0; display: none; pointer-events: none; background-image: linear-gradient(to right, rgba(255, 255, 255, 0.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.09) 1px, transparent 1px); background-size: calc(100% / 64) 100%, 100% calc(100% / 128); }
+.show-grid .oled::after { display: block; }
+.oled-tag { position: absolute; left: 0; right: 0; top: calc(100% + var(--s3)); text-align: center; font: 600 12px/1 var(--font-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+
+.side { display: flex; flex-direction: column; min-width: 0; }
+.state-name { font: 600 26px/1.05 var(--font-label); letter-spacing: 0.03em; text-transform: capitalize; overflow-wrap: anywhere; }
+.state-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s2); }
+.px { font: 500 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.chip { font: 600 12px/1 var(--font-label); letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); }
+.chip.pin { border-color: var(--accent); color: var(--accent); }
+.chip.pin.wait { border-color: var(--warn); color: var(--warn); }   /* sent, echo not back yet */
+.chip.pin.lost { border-color: var(--bad); color: var(--bad); }     /* the board is not taking it */
+.telemetry { margin-top: var(--s3); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
+.tele { min-width: 0; }
+.tele span { display: block; font: 600 12px/1 var(--font-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.tele b { display: block; margin-top: 3px; font: 500 13px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.tele i { font: inherit; font-style: normal; color: var(--dim); }
+.side hr { border: 0; border-top: 1px solid var(--line); margin: var(--s3) 0; }
+.systems { margin-top: var(--s3); display: grid; }
+.sys { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--s3); row-gap: 2px; padding: var(--s2) 0; border-top: 1px solid var(--line); align-items: start; }
+.sys:first-child { border-top: 0; padding-top: var(--s1); }
+.dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--dim); }
+.dot.ok { background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.dot.bad { background: var(--bad); }
+.dot.wait { background: var(--warn); animation: breathe 1.6s ease-in-out infinite; }
+.sys-name { font: 600 13.5px/1.35 var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; }
+.sys-text { grid-column: 2; color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.sys-sub { font: 400 12px/1.5 var(--font-mono); color: var(--dim); }
+.sys .btn-icon { grid-column: 3; grid-row: 1 / span 2; }
+
+.controls { display: flex; flex-direction: column; gap: var(--s3); }
+.emotions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s2); }
+.btn.emo { flex-direction: column; gap: 6px; min-height: 64px; padding: var(--s2) var(--s1); font-size: 12.5px; letter-spacing: 0.06em; }
+.btn.emo svg { width: 22px; height: 22px; }
+.btn.emo[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.states { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.btn.state { min-height: 34px; padding: 0 var(--s3); font-size: 12.5px; }
+.btn.state.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.hint { color: var(--dim); font-size: 13px; max-width: 62ch; }
+
+/* ---------- right: the terminal */
+.right { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.term-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s2) var(--frame); border-bottom: 1px solid var(--line); background: var(--surface); }
+.term-tools { display: flex; align-items: center; gap: var(--s2); color: var(--dim); font: 500 12.5px/1 var(--font-mono); }
+.term-wrap { position: relative; min-height: 0; }
+.term { position: absolute; inset: 0; overflow-y: auto; padding: var(--s3) 0 var(--s6); font: 14px/1.5 var(--font-mono); scrollbar-color: var(--line-strong) transparent; scrollbar-width: thin; }
+.ln { padding: 0 var(--frame); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln .tag { color: var(--dim); }
+.ln.hl { color: var(--accent); }
+.ln.k-bot, .ln.k-panel { color: var(--muted); }
+.ln.k-panel .tag { color: var(--text); }
+.ln.k-err, .ln.err { color: var(--bad); }
+.ln.k-err .tag, .ln.err .tag { color: var(--bad); }
+.term-empty { padding: var(--s3) var(--frame); color: var(--dim); }
+.jump { position: absolute; right: var(--frame); bottom: var(--s4); min-height: 34px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+/* a strip of the top bar, so it never lies over the controls or the terminal */
+.conn { flex: 1 0 100%; order: 3; margin: var(--s2) calc(-1 * var(--frame)) calc(-1 * var(--s3)); padding: var(--s2) var(--frame); background: var(--bad); color: #1a0503; font: 600 13px/1.4 var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes breathe { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .dot.wait { animation: none; }
+  .btn { transition: none; }
+}
+@media (max-width: 1120px) {
+  body { height: auto; min-height: 100%; overflow: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .left { border-right: 0; border-bottom: 1px solid var(--line); }
+  .face { grid-template-columns: minmax(0, 1fr); }
+  .right { height: 60vh; }
+}
+@media (max-width: 640px) {
+  :root { --frame: 16px; }
+  .emotions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage { gap: var(--s4); }
+}
+</style>
+</head>
+<body>
+<header class="top" data-od-id="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="5.6" y="6" width="4" height="9.5" rx="2" style="fill: var(--accent-ink)"/><rect x="14.4" y="6" width="4" height="9.5" rx="2" style="fill: var(--accent-ink)"/></svg>
+    </span>
+    <div>
+      <h1>Nero</h1>
+      <p>Alphecca bot · control panel</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="runmeta">
+      <div class="runstate" id="run-state" aria-live="polite">Pipeline stopped</div>
+      <div class="uptime" id="uptime">00:00</div>
+    </div>
+    <button class="btn btn-run is-run" id="run" type="button">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2L18.4 12z" fill="currentColor"/></svg>
+      <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
+      <span class="spinner" hidden aria-hidden="true"></span>
+      <span class="label">Run</span>
+    </button>
+  </div>
+  <div class="conn" id="conn" role="alert" hidden>Panel server unreachable — retrying</div>
+</header>
+
+<div class="app">
+  <main class="left" data-od-id="controls">
+    <div class="face">
+      <section class="stage-wrap" aria-labelledby="h-eyes" data-od-id="eyes">
+        <div class="block-head">
+          <h2 class="eyebrow" id="h-eyes">Eyes</h2>
+          <button class="btn btn-ghost btn-icon" id="grid" type="button" aria-pressed="false" aria-label="Show the pixel grid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>
+          </button>
+        </div>
+        <div class="stage" id="stage">
+          <div class="oled">
+            <canvas id="eye-l" width="64" height="128" role="img" aria-label="Left eye, listening"></canvas>
+            <span class="oled-tag" aria-hidden="true">Left · 64 × 128</span>
+          </div>
+          <div class="oled">
+            <canvas id="eye-r" width="64" height="128" role="img" aria-label="Right eye, listening"></canvas>
+            <span class="oled-tag" aria-hidden="true">Right · 64 × 128</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="Bot status" data-od-id="status">
+        <p class="state-name" id="state-name">Listening</p>
+        <div class="state-meta">
+          <span class="px" id="px">24 × 60 px</span>
+          <span class="chip pin" id="pin-chip" hidden>Pinned</span>
+        </div>
+        <div class="telemetry" id="telemetry" role="group" aria-label="Reported by the bot's firmware"></div>
+        <hr>
+        <h2 class="eyebrow">Systems</h2>
+        <ol class="systems">
+          <li class="sys" id="sys-searxng">
+            <span class="dot wait" aria-hidden="true"></span>
+            <span class="sys-name">SearXNG MCP</span>
+            <p class="sys-text"><span class="sys-detail">Checking…</span><span class="sys-sub"></span></p>
+            <button class="btn btn-ghost btn-icon" id="recheck" type="button" aria-label="Check SearXNG now">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+            </button>
+          </li>
+          <li class="sys" id="sys-link">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="sys-name">USB link</span>
+            <p class="sys-text"><span class="sys-detail">—</span><span class="sys-sub"></span></p>
+          </li>
+          <li class="sys" id="sys-gemini">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="sys-name">Gemini Live</span>
+            <p class="sys-text"><span class="sys-detail">—</span><span class="sys-sub"></span></p>
+          </li>
+          <li class="sys" id="sys-audio">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="sys-name">Speaker</span>
+            <p class="sys-text"><span class="sys-detail">—</span><span class="sys-sub"></span></p>
+          </li>
+        </ol>
+      </aside>
+    </div>
+
+    <section class="controls" aria-labelledby="h-emo" data-od-id="emotions">
+      <h2 class="eyebrow" id="h-emo">Emotions</h2>
+      <div class="emotions" role="group" aria-label="Pin an emotion on the bot">
+        <button class="btn emo" type="button" data-emotion="auto" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 12c2.5-4 5.5-6 9.2-6s6.7 2 9.2 6c-2.5 4-5.5 6-9.2 6s-6.7-2-9.2-6z"/><circle cx="12" cy="12" r="2.7"/></svg>
+          <span>Auto</span>
+        </button>
+        <button class="btn emo" type="button" data-emotion="happy" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 16.2C5.9 10.9 8.6 8.2 12 8.2s6.1 2.7 7.8 8"/></svg>
+          <span>Happy</span>
+        </button>
+        <button class="btn emo" type="button" data-emotion="sad" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.6c1.9 3.3 4.7 5 8 5s6.1-1.7 8-5"/><path d="M4 11.6h16"/></svg>
+          <span>Sad</span>
+        </button>
+        <button class="btn emo" type="button" data-emotion="surprised" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.4" r="6.2"/><circle cx="9.7" cy="9.8" r="1.1" fill="currentColor" stroke="none"/></svg>
+          <span>Surprised</span>
+        </button>
+        <button class="btn emo" type="button" data-emotion="curious" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.8" y="4.8" width="6.8" height="14.4" rx="3.4" transform="rotate(-20 12.2 12)"/><circle cx="10.9" cy="9.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+          <span>Curious</span>
+        </button>
+        <button class="btn emo" type="button" data-emotion="sleepy" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15h16"/><path d="M14.6 4.8h4.6l-4.6 5.2h4.6"/></svg>
+          <span>Sleepy</span>
+        </button>
+      </div>
+      <p class="hint">A pinned emotion holds, through listening and speaking, until you press Auto.</p>
+    </section>
+
+    <section class="controls" aria-labelledby="h-states" data-od-id="states">
+      <h2 class="eyebrow" id="h-states">States</h2>
+      <div class="states" role="group" aria-label="Preview an eye state">
+        <button class="btn state" type="button" data-state="idle">Idle</button>
+        <button class="btn state" type="button" data-state="listening">Listening</button>
+        <button class="btn state" type="button" data-state="thinking">Thinking</button>
+        <button class="btn state" type="button" data-state="speaking">Speaking</button>
+        <button class="btn state" type="button" data-state="interrupted">Interrupted</button>
+        <button class="btn state" type="button" data-state="standby">Standby</button>
+        <button class="btn state" type="button" data-state="boot">Boot</button>
+        <button class="btn state" type="button" data-state="blink">Blink</button>
+      </div>
+    </section>
+  </main>
+
+  <section class="right" aria-labelledby="h-term" data-od-id="terminal">
+    <div class="term-head">
+      <h2 class="eyebrow" id="h-term">Terminal</h2>
+      <div class="term-tools">
+        <span id="stream">idle</span>
+        <button class="btn btn-ghost" id="clear" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          Clear
+        </button>
+      </div>
+    </div>
+    <div class="term-wrap">
+      <div class="term" id="term" tabindex="0" aria-label="Pipeline output"></div>
+      <button class="btn jump" id="jump" type="button" hidden>
+        Latest
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>
+      </button>
+    </div>
+  </section>
+</div>
+
+<noscript><p class="term-empty">This control panel needs JavaScript.</p></noscript>
+
+<script src="eyes.js"></script>
+<script>
+(function () {
+  'use strict';
+  const E = window.BotEyes;
+  const $ = (id) => document.getElementById(id);
+  const sim = E.createSim();
+
+  // what the panel server says is true right now
+  const S = {
+    pipeline: { state: 'stopped', since: 0, pid: null, exit: null },
+    link: { mode: 'closed', port: '', detail: '', stalled: false },
+    gemini: 'idle', eye: 'listening', pin: null, pending: null, stats: null,
+    searxng: { state: 'checking', detail: '', mcp: 'checking', mcp_detail: '', server: '', url: '' },
+    model: '', volume: 0.9,
+  };
+
+  /* ---------- eyes: the firmware's own frame, one canvas pixel per OLED pixel */
+  const cvs = { L: $('eye-l'), R: $('eye-r') };
+  const ctx = {}, img = {};
+  for (const k of ['L', 'R']) {
+    ctx[k] = cvs[k].getContext('2d');
+    img[k] = ctx[k].createImageData(E.W, E.H);
+  }
+  function paint(k, buf) {
+    const d = img[k].data;
+    for (let i = 0, j = 0; i < buf.length; i++, j += 4) {
+      d[j] = 244; d[j + 1] = 246; d[j + 2] = 248;
+      d[j + 3] = buf[i] ? 255 : 0;
+    }
+    ctx[k].putImageData(img[k], 0, 0);
+  }
+  function fit() {                         // whole-number scale keeps every OLED pixel the same size
+    const scale = window.innerHeight >= 880 && window.innerWidth >= 1360 ? 3 : 2;
+    $('stage').style.setProperty('--eye-scale', scale);
+  }
+
+  const el = {
+    state: $('state-name'), px: $('px'), pin: $('pin-chip'), tel: $('telemetry'),
+    run: $('run'), label: $('run').querySelector('.label'),
+    play: $('run').querySelector('.i-play'), stop: $('run').querySelector('.i-stop'),
+    spin: $('run').querySelector('.spinner'), runState: $('run-state'), uptime: $('uptime'),
+    stream: $('stream'), conn: $('conn'), term: $('term'), jump: $('jump'),
+  };
+  const emotionBtns = Array.from(document.querySelectorAll('[data-emotion]'));
+  const stateBtns = Array.from(document.querySelectorAll('[data-state]'));
+
+  /* ---------- terminal */
+  const MAX_LINES = 3000;
+  const ERR = /\b(error|traceback|exception|failed|no serial data)\b/i;
+  let pending = [], flushed = true, stick = true, cleared = false;
+
+  function lineEl(kind, text) {
+    const ln = document.createElement('pre');          // a terminal line is preformatted text
+    ln.className = 'ln k-' + kind;
+    const m = /^\[(\w[\w-]*)\]\s?(.*)$/.exec(text);          // [live] … / [bot] [eyes] …
+    if (m) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = '[' + m[1] + '] ';
+      ln.append(tag, m[2]);
+      if (kind === 'out' && m[1] === 'eyes') ln.classList.add('hl');
+    } else if (kind === 'panel') {                          // the server's own lines
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = '[panel] ';
+      ln.append(tag, text);
+    } else {
+      ln.textContent = text;
+    }
+    if (ERR.test(text)) ln.classList.add('err');
+    return ln;
+  }
+  function addLine(kind, text) {
+    pending.push([kind, text]);
+    if (flushed) { flushed = false; requestAnimationFrame(flushLines); }
+  }
+  function flushLines() {
+    flushed = true;
+    if (!pending.length) return;
+    const frag = document.createDocumentFragment();
+    for (const [kind, text] of pending) frag.appendChild(lineEl(kind, text));
+    pending = [];
+    el.term.appendChild(frag);
+    while (el.term.childElementCount > MAX_LINES) el.term.firstElementChild.remove();
+    if (stick) el.term.scrollTop = el.term.scrollHeight;
+    updateJump();
+  }
+  function updateJump() { el.jump.hidden = stick; }
+  el.term.addEventListener('scroll', () => {
+    stick = el.term.scrollHeight - el.term.scrollTop - el.term.clientHeight < 24;
+    updateJump();
+  });
+  el.jump.addEventListener('click', () => { el.term.scrollTop = el.term.scrollHeight; });
+  $('clear').addEventListener('click', () => {
+    el.term.textContent = '';
+    cleared = true;
+    stick = true;
+  });
+
+  /* ---------- panel server */
+  function apply(kind, d) {
+    switch (kind) {
+      case 'line': addLine(d.kind, d.text); return;
+      case 'eye':
+        if ('pinned' in d) S.pin = d.pinned;
+        if (d.state && d.state !== S.eye) { S.eye = d.state; sim.setState(S.eye, performance.now()); }
+        break;
+      case 'pin': S.pin = d.pin; break;
+      case 'pending': S.pending = d.name; break;
+      case 'stats': S.stats = d; break;
+      case 'link': S.link = Object.assign({ stalled: false }, d); break;
+      case 'pipeline': S.pipeline = d; break;
+      case 'gemini': S.gemini = d.state; break;
+      case 'searxng': S.searxng = d; break;
+    }
+    render();
+  }
+  function applySnapshot(d) {
+    S.pipeline = d.pipeline; S.link = Object.assign({ stalled: false }, d.link); S.gemini = d.gemini;
+    S.pin = d.pin; S.pending = d.pending || null;
+    S.stats = d.stats; S.searxng = d.searxng;
+    S.model = d.config.model; S.volume = d.config.volume;
+    if (!cleared) {
+      el.term.textContent = '';
+      pending = [];
+      stick = true;
+      const frag = document.createDocumentFragment();
+      for (const [kind, text] of d.lines) frag.appendChild(lineEl(kind, text));
+      el.term.appendChild(frag);
+      el.term.scrollTop = el.term.scrollHeight;
+    }
+    if (d.eye && d.eye !== S.eye) { S.eye = d.eye; sim.setState(S.eye, performance.now()); }
+    render();
+  }
+
+  const es = new EventSource('/events');
+  es.addEventListener('open', () => { el.conn.hidden = true; });
+  es.addEventListener('error', () => { el.conn.hidden = false; });
+  es.addEventListener('snapshot', (e) => applySnapshot(JSON.parse(e.data)));
+  for (const k of ['line', 'eye', 'pin', 'pending', 'stats', 'link', 'pipeline', 'gemini', 'searxng']) {
+    es.addEventListener(k, (e) => apply(k, JSON.parse(e.data)));
+  }
+
+  async function post(path, body) {
+    try {
+      const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(body || {}) });
+      const j = await r.json().catch(() => ({ ok: false }));
+      if (!j.ok) notice(j.error || ('the panel refused that (' + r.status + ')'));
+    } catch (err) {
+      notice('the panel server is not reachable');
+    }
+  }
+  let noticeTimer = 0;
+  function notice(text) {
+    el.conn.textContent = text;
+    el.conn.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { el.conn.hidden = es.readyState === EventSource.OPEN; }, 5000);
+  }
+
+  /* ---------- readouts */
+  function sys(id, level, detail, sub) {
+    const row = $(id);
+    row.querySelector('.dot').className = 'dot' + (level ? ' ' + level : '');
+    row.querySelector('.sys-detail').textContent = detail;
+    row.querySelector('.sys-sub').textContent = sub ? ' · ' + sub : '';
+  }
+  function mcpText(x) {
+    const server = x.server.replace(/^npx -y /, '');
+    if (x.mcp === 'ok') return 'MCP answers · ' + server;
+    if (x.mcp === 'fail') return 'MCP server: ' + x.mcp_detail;
+    return 'MCP server · ' + server;
+  }
+  function render() {
+    const p = S.pipeline.state;
+    const stopped = p === 'stopped', busy = p === 'starting' || p === 'stopping';
+    el.run.classList.toggle('is-run', stopped);
+    el.run.classList.toggle('is-stop', !stopped);
+    el.run.disabled = busy;
+    el.play.hidden = !stopped;
+    el.stop.hidden = stopped;
+    el.spin.hidden = !busy;
+    el.label.textContent = stopped ? 'Run' : p === 'starting' ? 'Starting' : p === 'stopping' ? 'Stopping' : 'Stop';
+    const ex = S.pipeline.exit;
+    el.runState.textContent = p === 'starting' ? 'Pipeline starting' : p === 'running' ? 'Pipeline running'
+      : p === 'stopping' ? 'Pipeline stopping' : ex && ex.error ? 'Pipeline stopped · ' + ex.error : 'Pipeline stopped';
+    el.stream.textContent = p === 'running' || p === 'starting' ? 'streaming · pid ' + (S.pipeline.pid || '') : 'idle';
+
+    el.state.textContent = S.eye;
+    // A pin counts as on the bot only once the firmware has echoed it.
+    el.pin.hidden = !S.pin;
+    const lost = !!S.pin && S.link.stalled, waiting = !!S.pin && S.pending === S.pin && !lost;
+    el.pin.classList.toggle('lost', lost);
+    el.pin.classList.toggle('wait', waiting);
+    el.pin.textContent = !S.pin ? 'Pinned' : lost ? 'Queued · ' + S.pin
+      : waiting ? 'Pending · ' + S.pin : 'Pinned · ' + S.pin;
+    cvs.L.setAttribute('aria-label', 'Left eye, ' + S.eye);
+    cvs.R.setAttribute('aria-label', 'Right eye, ' + S.eye);
+
+    // what the firmware reports about itself every 3 s
+    const t = el.tel;
+    t.textContent = '';
+    const st = S.stats;
+    const cells = st ? [['fps', st.fps.toFixed(1), ''], ['send L', st.send_l.toFixed(1), ' ms'],
+                      ['send R', st.send_r.toFixed(1), ' ms'], ['drop', String(st.drop), '']]
+                     : [['fps', '—', ''], ['send L', '—', ''], ['send R', '—', ''], ['drop', '—', '']];
+    for (const [label, value, unit] of cells) {
+      const c = document.createElement('div');
+      c.className = 'tele';
+      const l = document.createElement('span');
+      l.textContent = label;
+      const b = document.createElement('b');
+      b.textContent = value;
+      if (unit) { const u = document.createElement('i'); u.textContent = unit; b.append(u); }
+      c.append(l, b);
+      t.append(c);
+    }
+
+    for (const b of emotionBtns) b.setAttribute('aria-pressed', String(b.dataset.emotion === (S.pin || 'auto')));
+    for (const b of stateBtns) b.classList.toggle('live', b.dataset.state === S.eye);
+
+    const x = S.searxng, link = S.link, running = !stopped;
+    if (x.state === 'ok') sys('sys-searxng', x.mcp === 'fail' ? 'warn' : 'ok',
+                              'Connected · ' + x.results + ' results in ' + (x.ms / 1000).toFixed(2) + ' s', mcpText(x));
+    else if (x.state === 'degraded') sys('sys-searxng', 'warn', 'Degraded · ' + x.detail, mcpText(x));
+    else if (x.state === 'down') sys('sys-searxng', 'bad', 'Offline · ' + x.detail, x.url);
+    else sys('sys-searxng', 'wait', 'Checking…', '');
+
+    if (link.stalled && link.mode !== 'absent' && link.mode !== 'busy') {
+      sys('sys-link', 'bad', 'Stalled · ' + link.port, 'the board takes no commands — replug its USB cable');
+    } else if (link.mode === 'direct') sys('sys-link', 'ok', 'Direct · ' + link.port, '');
+    else if (link.mode === 'closed' && running) sys('sys-link', 'ok', 'Pipeline · ' + link.port, '');
+    else if (link.mode === 'busy') sys('sys-link', 'bad', link.detail, 'stop it to let the panel drive the bot');
+    else if (link.mode === 'absent') sys('sys-link', 'bad', link.detail, '');
+    else sys('sys-link', '', 'Link closed', '');
+
+    const model = S.model || 'Gemini Live';
+    if (S.gemini === 'connected') sys('sys-gemini', 'ok', 'Connected · ' + model, '');
+    else if (S.gemini === 'connecting') sys('sys-gemini', 'wait', 'Connecting…', model);
+    else sys('sys-gemini', '', 'Idle · ' + model, '');
+    sys('sys-audio', '', 'Glyph C3 speaker · ' + Math.round(S.volume * 100) + '%', '24 kHz mono → MAX98357A');
+  }
+  const clock = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  setInterval(() => {
+    const p = S.pipeline;
+    const secs = p.state === 'stopped' ? (p.exit ? p.exit.ran : 0) : Date.now() / 1000 - p.since;
+    el.uptime.textContent = clock(Math.max(0, secs));
+  }, 500);
+
+  /* ---------- actions */
+  el.run.addEventListener('click', () => post(S.pipeline.state === 'stopped' ? '/api/run' : '/api/stop'));
+  for (const b of emotionBtns) {
+    if (b.dataset.emotion === 'blink') { b.addEventListener('click', () => post('/api/blink')); continue; }
+    b.addEventListener('click', () => post('/api/emotion', { name: b.dataset.emotion }));
+  }
+  for (const b of stateBtns) {
+    b.addEventListener('click', () => post(b.dataset.state === 'blink' ? '/api/blink' : '/api/state', { name: b.dataset.state }));
+  }
+  $('recheck').addEventListener('click', () => post('/api/searxng'));
+  $('grid').addEventListener('click', (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    e.currentTarget.setAttribute('aria-label', on ? 'Hide the pixel grid' : 'Show the pixel grid');
+    $('stage').classList.toggle('show-grid', on);
+  });
+  window.addEventListener('resize', fit);
+
+  /* ---------- run */
+  fit();
+  render();
+  let lastKey = '';
+  function frame(now) {
+    const fr = sim.step(now);
+    paint('L', sim.left.buf);
+    paint('R', sim.right.buf);
+    const key = fr.w + 'x' + fr.h + '|' + sim.blinking;
+    if (key !== lastKey) {
+      lastKey = key;
+      el.px.textContent = fr.w + ' × ' + fr.h + ' px' + (sim.blinking ? ' · blink' : '');
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

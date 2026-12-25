@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Alphecca — Voice Loop Test</title>
+<style>
+  :root { --blue:#38bdf8; --ink:#0b1220; }
+  * { box-sizing: border-box; }
+  html,body { height:100%; margin:0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #17324a 0%, #0b1220 60%);
+    color:#e6eefc; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .app { width:min(680px, 96vw); }
+  .orb {
+    width:132px; height:132px; border-radius:50%; margin:0 auto 22px;
+    background: radial-gradient(circle at 38% 32%, #eaf7ff 0%, #8fd4fb 26%, #52b6ec 55%, #2d86c8 100%);
+    box-shadow: 0 0 60px rgba(56,189,248,.35), inset 0 -10px 26px rgba(20,60,90,.35);
+    position:relative; transition: transform .25s ease;
+  }
+  .orb::before, .orb::after {
+    content:""; position:absolute; top:44%; width:16px; height:38px; border-radius:10px;
+    background:#fff; box-shadow:0 0 14px rgba(210,238,255,.9); transition: height .12s, opacity .12s;
+  }
+  .orb::before { left:36px; } .orb::after { right:36px; }
+  body.speaking .orb { transform: scale(1.04); }
+  body.speaking .orb::before, body.speaking .orb::after { height:22px; }
+  body.sleepy .orb::before, body.sleepy .orb::after { height:8px; }
+  .status { display:flex; align-items:center; justify-content:center; gap:9px; font-size:14px; color:#9fb3cc; margin-bottom:6px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#5b6b80; box-shadow:0 0 0 0 transparent; transition:.2s; }
+  .dot.listening { background:var(--blue); box-shadow:0 0 10px var(--blue); }
+  .dot.thinking { background:#fbbf24; box-shadow:0 0 10px #fbbf24; }
+  .dot.speaking { background:#34d399; box-shadow:0 0 10px #34d399; }
+  .log { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09); border-radius:16px; padding:16px 18px; min-height:120px; margin:14px 0; font-size:14px; line-height:1.5; }
+  .log .u { color:#7dd3fc; } .log .b { color:#e6eefc; }
+  .log .lbl { opacity:.55; font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-right:6px; }
+  .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  button {
+    appearance:none; cursor:pointer; border-radius:12px; padding:11px 18px; font-size:14px; font-weight:600;
+    color:#eaf2ff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); transition:.15s;
+  }
+  button:hover { background:rgba(56,189,248,.16); border-color:rgba(56,189,248,.42); }
+  button.on { background:rgba(56,189,248,.22); border-color:rgba(56,189,248,.5); color:#dff2ff; }
+  .err { color:#fca5a5; font-size:13px; text-align:center; min-height:18px; margin-top:10px; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="orb"></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Tap “Start talking”</span></div>
+    <div class="log" id="log"></div>
+    <div class="row">
+      <button id="micBtn">Start talking</button>
+      <button id="stopBtn">Interrupt</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+<script>
+(() => {
+  const dot = document.getElementById('dot');
+  const statusText = document.getElementById('statusText');
+  const logEl = document.getElementById('log');
+  const errEl = document.getElementById('err');
+  const micBtn = document.getElementById('micBtn');
+
+  const SAMPLE_RATE = 24000;
+  let ws = null, audioCtx = null, micProc = null, micSrc = null, silent = null, micStream = null;
+  let nextPlayTime = 0, micOn = false;
+  let userLine = null, botLine = null;
+
+  function setState(s) {
+    dot.className = 'dot ' + (s === 'idle' ? '' : s);
+    document.body.classList.toggle('speaking', s === 'speaking');
+    statusText.textContent =
+      s === 'listening' ? 'Listening…' :
+      s === 'thinking'  ? 'Thinking…' :
+      s === 'speaking'  ? 'Speaking…' : 'Ready';
+  }
+
+  function addLine(role) {
+    const div = document.createElement('div');
+    div.className = role === 'user' ? 'u' : 'b';
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = role === 'user' ? 'You' : 'Alphecca';
+    div.appendChild(lbl);
+    const span = document.createElement('span');
+    div.appendChild(span);
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+    return { div, span };
+  }
+
+  function flushLines() { userLine = botLine = null; }
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { errEl.textContent = ''; };
+    ws.onclose = () => { setState('idle'); statusText.textContent = 'Disconnected'; };
+    ws.onerror = () => { errEl.textContent = 'WebSocket error'; };
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'state') setState(m.value);
+        else if (m.type === 'transcript') {
+          if (m.role === 'user') { if (!userLine) { flushLines(); userLine = addLine('user'); } userLine.span.textContent += m.value; }
+          else { if (!botLine) { botLine = addLine('bot'); } botLine.span.textContent += m.value; }
+        } else if (m.type === 'error') { errEl.textContent = m.value; }
+        else if (m.type === 'ready') { errEl.textContent = ''; }
+      } else {
+        playPCM16(new Int16Array(ev.data));
+      }
+    };
+  }
+
+  function playPCM16(int16) {
+    if (!audioCtx) return;
+    const f32 = new Float32Array(int16.length);
+    for (let i = 0; i < int16.length; i++) f32[i] = int16[i] / 32768;
+    const buf = audioCtx.createBuffer(1, f32.length, SAMPLE_RATE);
+    buf.copyToChannel(f32, 0);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    const t = Math.max(audioCtx.currentTime + 0.03, nextPlayTime);
+    src.start(t);
+    nextPlayTime = t + buf.duration;
+  }
+
+  async function startMic() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) connect();
+    audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE });
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    micSrc = audioCtx.createMediaStreamSource(micStream);
+    micProc = audioCtx.createScriptProcessor(1024, 1, 1);
+    silent = audioCtx.createGain();
+    silent.gain.value = 0; // keep the graph pulled without echoing the mic
+    micProc.onaudioprocess = (e) => {
+      if (!micOn || !ws || ws.readyState !== WebSocket.OPEN) return;
+      const f = e.inputBuffer.getChannelData(0);
+      const i16 = new Int16Array(f.length);
+      for (let i = 0; i < f.length; i++) {
+        let s = Math.max(-1, Math.min(1, f[i]));
+        i16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      ws.send(i16.buffer);
+    };
+    micSrc.connect(micProc);
+    micProc.connect(silent);
+    silent.connect(audioCtx.destination);
+    micOn = true;
+    micBtn.classList.add('on');
+    micBtn.textContent = 'Mic on';
+  }
+
+  micBtn.addEventListener('click', async () => {
+    try {
+      if (!WSOPEN()) connect();
+      if (!micOn) await startMic();
+      else { micOn = !micOn; micBtn.classList.toggle('on', micOn); micBtn.textContent = micOn ? 'Mic on' : 'Mic off'; }
+    } catch (e) { errEl.textContent = 'Mic error: ' + e.message; }
+  });
+
+  document.getElementById('stopBtn').addEventListener('click', () => {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'cancel' }));
+    nextPlayTime = 0;
+    flushLines();
+  });
+
+  function WSOPEN() { return ws && ws.readyState === WebSocket.OPEN; }
+
+  connect();
+})();
+</script>
+</body>
+</html>
