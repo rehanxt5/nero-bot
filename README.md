@@ -41,15 +41,21 @@ laptop mic ──► 16 kHz PCM ──► Speex AEC ──► Gemini 4 Live (spe
 | `tools/eye_bridge.py` | Tiny HTTP↔serial bridge that lets a browser page drive the eye commands. |
 | `HARDWARE.md` | Original v1 hardware spec (see the note at its top). |
 
-## Hardware
+## Hardware and bill of materials
 
-| Part | Notes |
-|---|---|
-| MCU | PCBCUPID Glyph ESP32-C3 (USB-C: power, flash, serial) |
-| Eyes | 2 × 0.96" SSD1306 128×64 I2C OLED, one per eye, mounted portrait (`U8G2_R1`) |
-| Sound | MAX98357A I2S amplifier + 3 W 4 Ω speaker |
-| Shell | 3D-printed yellow PLA, ⌀80 mm |
-| Host | Laptop with a microphone, running the pipeline (optional: laptop speakers with `--bot virtual`) |
+| Item | Qty | Notes |
+|---|---|---|
+| PCBCUPID Glyph ESP32-C3 dev board | 1 | USB-C for power, flashing and serial |
+| 0.96" SSD1306 128×64 I2C OLED (4-pin) | 2 | One per eye, mounted portrait (`U8G2_R1`); left on hardware I2C, right on bit-banged I2C |
+| SmartElex MAX98357A I2S audio breakout | 1 | VIN from 5 V; GAIN and SD left open (9 dB, always enabled) |
+| ⌀35.5 mm 4 Ω 3 W speaker | 1 | Drops into the printed speaker cradle |
+| M3×8 self-tapping screws | 6 | Clamp the two shell halves together |
+| 3D-printed shell (PLA) | 1 set | Front shell, back shell and base ring; yellow PLA, ⌀80 mm. Print from `shell/alphecca_v2_4_print_parts.3mf` (STLs in `shell/`) |
+| Dupont jumper wires | 18 | Glyph ↔ OLEDs ↔ amp, under 15 cm each (see the wiring table below and `guides/bench-wiring-guide.html`) |
+| Foam pad / tape, foam gasket ring | as needed | Hold the OLEDs against the eye windows; cushion the speaker |
+| USB-C cable + 5 V USB supply | 1 | Power and data to the laptop. This build is USB-C powered, no battery |
+
+The host is a laptop with a microphone running the pipeline (optional laptop speakers with `--bot virtual`).
 
 Wiring used by the current firmware (see the header of `firmware/bench/11_eyes_sound/11_eyes_sound.ino`):
 
