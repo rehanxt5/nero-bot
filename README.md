@@ -4,6 +4,20 @@ Nero is a small round desktop robot: a ⌀80 mm 3D-printed yellow shell, two 0.9
 
 Built by **Rehan** and **Shelly** at **Alphecca Studios**.
 
+## Project brief
+
+Nero is a small round desk robot made at Alphecca Studios by Rehan and Shelly. It has a ⌀80 mm 3D-printed yellow shell, two OLED eyes that blink, look around and change expression, and a small speaker that gives it a voice. The brain runs on a laptop: it listens through the microphone, cancels the echo of its own speaker, talks to Gemini 4 Live, and sends the reply down the USB cable to the bot.
+
+The aim was a desk companion that feels good to talk to. It listens continuously and handles normal pauses in speech, shows emotion on its face, looks up current information on the web when asked, and hands longer tasks to a helper model.
+
+How it is put together:
+
+- **Shell:** front and back hemispheres plus a base ring, printed in yellow PLA, with eye windows, a speaker grille, a USB-C exit and printed mounts for the board, both OLEDs and the speaker. The halves clamp together with six M3 screws.
+- **Firmware:** ESP32-C3 code for the eye animations and audio playback. Two SSD1306 OLEDs (128×64) show the face, and a MAX98357A I2S amp drives a 3.5 cm speaker. It takes single-letter commands for eye states and framed 24 kHz PCM for sound.
+- **Pipeline and panel:** Python code for microphone capture, Speex echo cancellation, the Gemini Live session, the `set_emotion`, `search_web` and `delegate_task` tools, and a browser control panel at `127.0.0.1:8791`.
+
+The repo has the CAD in `shell/`, firmware in `firmware/`, laptop code in `pipeline/` and `panel/`, wiring guides in `guides/`, and a short demo in `demo/nero-demo.mp4`.
+
 ## Demo
 
 [demo/nero-demo.mp4](demo/nero-demo.mp4)
