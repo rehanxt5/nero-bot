@@ -22,6 +22,8 @@ The repo has the CAD in `shell/`, firmware in `firmware/`, laptop code in `pipel
 
 [demo/nero-demo.mp4](demo/nero-demo.mp4)
 
+Build clips: [demo/build/nero-desk.mp4](demo/build/nero-desk.mp4) and [demo/build/nero-demo.mp4](demo/build/nero-demo.mp4).
+
 ## How it works
 
 ```
